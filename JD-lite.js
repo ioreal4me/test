@@ -165,8 +165,13 @@ return ch;
 // welcomeHome 只删右上角轮播活动 promotionTabs，
 // 以及楼层里 topRotate 类型的轮播楼层。顶栏、图标、商品流都不动。
 function welcomeHome(obj) {
-let ch = del(obj, ["promotionTabs", "searchIcon", "floatLayer", "pullDownFloor"]);
-if (filt(obj, "floorList", (fl) =>!(fl && /^(?:topRotate|searchIcon)$/.test(String(fl.type || ""))))) ch = true;
+let ch = false;
+for (const o of [obj, obj.data]) {
+if (!o || typeof o !== "object") continue;
+if (del(o, ["promotionTabs", "searchIcon", "floatLayer", "pullDownFloor", "calender", "topBgImgBig", "skinConfig"])) ch = true;
+if (Array.isArray(o.webViewFloorList) && o.webViewFloorList.length) { o.webViewFloorList = []; ch = true; }
+if (filt(o, "floorList", (fl) => !(fl && /^(?:topRotate|searchIcon|photoCeiling|bottomXview|float|ruleFloat|xview|popWindow|tabBarAtmosphere)$/.test(String(fl.type || ""))))) ch = true;
+}
 return ch;
 }
 

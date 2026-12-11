@@ -13,7 +13,7 @@
 #       上游 [Host] 把 *.jddebug.com 解析到 0.0.0.0，Egern 里下面的拦截规则
 #       按主机名直接拒绝，不需要先解析，所以省略 DNS 段。
 
-name: 京东去广告精简版v5
+name: 京东去广告精简版v6
 description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播和下拉二楼，逛页只留关注，去小红点、气泡和活动页浮标，搜索精简。没有开关，装上生效。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
