@@ -1,14 +1,12 @@
 // JD-lite.js — 京东去广告精简版脚本（测试版）
 // 配套模块是同目录的 JD-lite.yaml。
 // 慢慢买比价不在这个脚本里，是模块里另外两个入口。
-// 做这些事：
 // 1. 去开屏广告；
 // 2. 去消息页、我的页下面的推荐信息流；
 // 3. 去首页右上角轮播和下拉二楼；
 // 4. 逛页留「关注」分栏，删关注以外的分栏；
 // 5. 去小红点、气泡和浮标。
-// 6. 搜索精简，「搜索发现」不动。
-// 不做：首页图标排和顶栏、购物车、订单物流、秒送外卖、活动页楼层精简。
+// 6. 搜索精简。
 // 没有开关、没有设置页，装上就按上面范围生效。
 // 安全原则：出错就放行原响应，不让 App 卡住。
 // 没改动时原样放行，改了才返回新 body。
@@ -70,7 +68,7 @@ o[k] = b;
 return true;
 }
 
-// ── 一、启动 ──
+// ── 启动 ──
 // App 冷启动时先处理这一组。
 // basicConfig 关掉 HTTPDNS 和加密，后面的处理才能读到响应。
 // start 清掉开屏广告素材，冷启动不弹开屏。
@@ -79,11 +77,7 @@ return true;
 // 1. 关 HTTPDNS，广告域名不会绕过规则。
 // 2. 关加密，响应是明文，脚本能改。
 // 3. 删私有通道开关，请求走普通 HTTPS。
-// 4. 关消息抽屉缓存，信息流不会从缓存冒出来。
-// 5. 关我的页推荐预加载，信息流不会提前加载。
-// 6. 关推送引导弹窗。
-// 7. 关特价标签提示。
-// 8. 关启动页开关。
+// 4. 关闭：消息抽屉缓存、我的页推荐预加载、推送引导弹窗、特价标签提示、启动页开关。
 function basicConfig(obj) {
 const d = obj.data;
 if (!d || typeof d!== "object") return false;
@@ -120,22 +114,11 @@ if ("showTimesDaily" in obj && obj.showTimesDaily!== 0) { obj.showTimesDaily = 0
 return ch;
 }
 
-// ── 二、首页 ──
+// ── 首页 ──
 // 首页本体、搜索页、顶部的特价 / 新品页。
 
 // welcomeHome 是首页数据。
-// 删右上角轮播。
-// 删下拉二楼。
-// 删搜索推广图标。
-// 删悬浮层。
-// 删活动日历。
-// 删顶部大背景图。
-// 删皮肤配置。
-// 删轮播楼层。
-// 删悬浮楼层。
-// 顶栏不动。
-// 图标排不动。
-// 商品流不动。
+// 删除：右上角轮播、下拉二楼、搜索推广图标、悬浮层、活动日历、顶部大背景图、皮肤配置、轮播楼层、悬浮楼层。
 function welcomeHome(obj) {
 let ch = false;
 for (const o of [obj, obj.data]) {
@@ -148,7 +131,6 @@ return ch;
 }
 
 // hotSearchTerms 是搜索页底部的热榜，整表清空。
-// 「搜索发现」不在这个接口里，不受影响。
 function hotSearchTerms(obj) {
 if (!Array.isArray(obj.data) || !obj.data.length) return false;
 obj.data = [];
@@ -156,11 +138,8 @@ return true;
 }
 
 // qryAppBabelFloors 是特价页和新品页的楼层数据。
-// 删 floatLayerList。
-// 删 floatLayer 字段。
-// 删 template 为 floatLayer 的楼层。
+// 删除：floatLayerList、floatLayer 字段、template 为 floatLayer 的楼层。
 // 页面底部「下滑领取优惠券」浮标就是这些字段。
-// 活动页楼层不动。
 function babelFloors(obj) {
 let ch = false;
 for (const o of [obj, obj.data]) {
@@ -173,8 +152,7 @@ return ch;
 }
 
 // queryUpgradeMultiTab 是特价 / 新品页的顶部分栏配置。
-// 删引导浮标 beckonLayerConfig。
-// 分栏不动。
+// 删除：引导浮标 beckonLayerConfig。
 function babelTabs(obj) {
 let ch = del(obj, ["beckonLayerConfig"]);
 const mt = obj.upgradeMultiTab;
@@ -184,9 +162,7 @@ return ch;
 
 // 新品页是 H5 页面。
 // 右下角「赢明星红包」浮标在页面内嵌数据里。
-// 删浮标字段。
-// 页面楼层不动。
-// 不注入样式。
+// 删除：浮标字段。
 function h5Float() {
 const mark = "window.__react_data__ = ";
 const st = body.indexOf(mark);
@@ -210,7 +186,7 @@ const json = JSON.stringify(d).replace(/<\//g, "<\\/").replace(/\u2028/g, "\\u20
 return $done({ body: body.slice(0, a) + json + (semi ? ";" : "") + body.slice(b) });
 }
 
-// ── 三、逛 ──
+// ── 逛 ──
 
 // jdDiscoveryFloorWithList 留「关注」分栏。
 // 删关注以外的分栏。
@@ -225,7 +201,7 @@ obj.indexBanner = kept; obj.defaultTabId = String(kept[0].id); obj.redShowTabId 
 return true;
 }
 
-// ── 四、消息 ──
+// ── 消息 ──
 // 底部推荐抽屉和推广标签红点。
 
 // uniformRecommend 无后缀就是消息页底部推荐抽屉。
@@ -255,9 +231,6 @@ return ch;
 }
 
 // queryMessages 里「优惠」「互动」两个推广标签的红点清零。
-// 清红点。
-// 标签不动。
-// 列表不动。
 function queryMessages(obj) {
 let ch = false;
 const isPromo = (x) => x && (/^(?:Promotion|Interact)$/.test(String(x.tabName)) ||
@@ -272,19 +245,12 @@ p.bubblesCount = 0; p.oldBubblesCount = 0; p.redPoint = false; p.oldRedPoint = f
 return ch;
 }
 
-// ── 五、我的 ──
+// ── 我的 ──
 // 下面推荐信息流和红点气泡。
 
-// personinfoBusiness 做这些事。
-// 1. 删下面的推荐信息流楼层。
-// 2. 清红点列表。
-// 3. 清标题栏气泡。
-// 4. 清常见提示。
-// 5. 清弹窗列表。
-// 6. 删设置图标上的「工具」气泡。
-// 钱包楼层不动。
-// 订单楼层不动。
-// 资产楼层不动。
+// personinfoBusiness 处理我的页。
+// 删除：下面的推荐信息流楼层、设置图标上的「工具」气泡。
+// 清除：红点列表、标题栏气泡、常见提示、弹窗列表。
 function personinfo(obj) {
 const DROP = new Set(["recommendfloor", "recommendFloor", "recommendFloorTN"]);
 const POP = ["titleBarIconBubble", "titleBarIconBubbleHeadGp"];
@@ -317,10 +283,10 @@ if (del(obj, POP)) ch = true;
 return ch;
 }
 
-// ── 六、商品页 ──
+// ── 商品页 ──
 
 // queryWechatDomainActivity_jsf 是商品页分享键上的「领福利」气泡。
-// 清空文字和红点，分享本身不受影响。
+// 清除：气泡文字、红点。
 function shareBubble(obj) {
 const d = obj.data;
 if (!d || typeof d!== "object" ||!d.bubbleTextContent) return false;
