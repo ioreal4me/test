@@ -72,6 +72,9 @@ o[k] = b;
 return true;
 }
 
+// ── 一、启动 ──
+// 开屏和基础配置，App 冷启动时先处理。
+
 // basicConfig 是京东启动时拉的基础配置。精简版只关会影响上面
 // 处理能不能生效的开关：
 // 1. 关 HTTPDNS（httpdns / dnsvip / dnsvip_v6 / JDReactDNS），让域名解析
@@ -119,48 +122,8 @@ if ("showTimesDaily" in obj && obj.showTimesDaily!== 0) { obj.showTimesDaily = 0
 return ch;
 }
 
-// uniformRecommend 无后缀就是消息页底部推荐抽屉：
-// 第 1 页带 recommend_message_tab，往下滑的每一页都带 userFlagInfo +
-// isRetry + title，认出来就把商品列表和分类标签全清空。消息中心
-// （appid=MessageCenter）直接回空结果。其余 uniformRecommend 不进这里。
-function recommend(obj) {
-if (/[?&]appid=MessageCenter(?:&|$)/i.test(url)) {
-for (const k of Object.keys(obj)) delete obj[k];
-Object.assign(obj, { code: "0", hasNext: false, wareInfoList: [], floors: [], data: [], list: []});
-return true;
-}
-const isMsg = (obj.tabTnInfo && JSON.stringify(obj.tabTnInfo).includes("recommend_message_tab")) ||
-("userFlagInfo" in obj && "isRetry" in obj && "title" in obj);
-if (!isMsg) return false;
-obj.wareInfoList = []; obj.tabs = []; obj.hasNext = false; delete obj.interactiveTab;
-return true;
-}
-
-// queryMessages 里「优惠」「互动」两个推广标签的红点清零。
-// 只清红点，标签和列表本身不动。
-function queryMessages(obj) {
-let ch = false;
-const isPromo = (x) => x && (/^(?:Promotion|Interact)$/.test(String(x.tabName)) ||
-String(x.accountType) === "2" || String(x.accountType) === "12" ||
-x.tabId === "1_2" || x.tabId === "1_12");
-if (Array.isArray(obj.topTabList)) {
-for (const p of obj.topTabList.filter(isPromo)) {
-if (p.bubblesCount || p.redPoint || p.oldBubblesCount || p.oldRedPoint) ch = true;
-p.bubblesCount = 0; p.oldBubblesCount = 0; p.redPoint = false; p.oldRedPoint = false;
-}
-}
-return ch;
-}
-
-// msgConfig 控制消息页底部推荐抽屉的吸底和露出高度，
-// 改成不吸底、高度 0，等于把抽屉藏起来，和上面清数据配合。
-function msgConfig(obj) {
-const ab = obj.abtestResultMap;
-let ch = false;
-if (ab && ab.feedStickyBottom && ab.feedStickyBottom.result && ab.feedStickyBottom.result.hitFeedStickyBottom === "1") { ab.feedStickyBottom.result.hitFeedStickyBottom = "0"; ch = true;}
-if (ab && ab.feedHeightTest && ab.feedHeightTest.result && ab.feedHeightTest.result.feedHeight!== "0") { ab.feedHeightTest.result.feedHeight = "0"; ch = true;}
-return ch;
-}
+// ── 二、首页 ──
+// 首页本体、搜索页、顶部的特价 / 新品页。
 
 // welcomeHome 是首页数据。精简版只删：右上角轮播、下拉二楼、
 // 搜索推广图标、悬浮层、活动日历、顶部大背景图、皮肤配置，
@@ -174,55 +137,6 @@ if (Array.isArray(o.webViewFloorList) && o.webViewFloorList.length) { o.webViewF
 if (filt(o, "floorList", (fl) => !(fl && /^(?:topRotate|searchIcon|photoCeiling|bottomXview|float|ruleFloat|xview|popWindow|tabBarAtmosphere)$/.test(String(fl.type || ""))))) ch = true;
 }
 return ch;
-}
-
-// personinfoBusiness 只做两件事：
-// 1. 删下面的推荐信息流楼层（recommendfloor / recommendFloor /
-// recommendFloorTN）；
-// 2. 清小红点和气泡：楼层内部的红点列表、标题栏气泡、常见提示和弹窗
-// 列表，以及右上角设置图标上的「工具」气泡。
-// 钱包、订单、资产等楼层本身都不动。
-function personinfo(obj) {
-const DROP = new Set(["recommendfloor", "recommendFloor", "recommendFloorTN"]);
-const POP = ["titleBarIconBubble", "titleBarIconBubbleHeadGp"];
-let ch = false;
-const clean = (floors) => {
-if (!Array.isArray(floors)) return floors;
-const out = [];
-for (const f of floors) {
-if (!f || typeof f!== "object") continue;
-if (DROP.has(String(f.mId || "")) || DROP.has(String(f.refId || ""))) { ch = true; continue;}
-const d = f.data;
-if (d && typeof d === "object") {
-if (del(d, POP)) ch = true;
-if (Array.isArray(d.commonTips) && d.commonTips.length) { d.commonTips = []; ch = true;}
-if (Array.isArray(d.commonWindows) && d.commonWindows.length) { d.commonWindows = []; ch = true;}
-const td = d.tnData;
-if (td && typeof td === "object" && del(td, ["redDotList"])) ch = true;
-const nav = d.topNavigationBar;
-if (nav && Array.isArray(nav.settingInfos)) {
-for (const s of nav.settingInfos) if (s && s.redDot && s.redDot.bubbleText) { delete s.redDot; ch = true;}
-}
-}
-out.push(f);
-}
-return out;
-};
-if (Array.isArray(obj.floors)) obj.floors = clean(obj.floors);
-if (obj.others && Array.isArray(obj.others.floors)) obj.others.floors = clean(obj.others.floors);
-if (del(obj, POP)) ch = true;
-return ch;
-}
-
-// jdDiscoveryFloorWithList 只留「关注」分栏并清它的红点，
-// 底栏「逛」本身是主程序写死的，去不掉。
-function discovery(obj) {
-if (!Array.isArray(obj.indexBanner)) return false;
-const kept = obj.indexBanner.filter((b) => b && String(b.title || "").trim() === "关注");
-if (!kept.length || kept.length === obj.indexBanner.length) return false;
-kept[0].redPointStatus = 0;
-obj.indexBanner = kept; obj.defaultTabId = String(kept[0].id); obj.redShowTabId = "";
-return true;
 }
 
 // hotSearchTerms 是搜索页底部的热榜（京东热榜 / 今日热搜 / 数码极客…，
@@ -283,6 +197,108 @@ const json = JSON.stringify(d).replace(/<\//g, "<\\/").replace(/\u2028/g, "\\u20
 return $done({ body: body.slice(0, a) + json + (semi ? ";" : "") + body.slice(b) });
 }
 
+// ── 三、逛 ──
+
+// jdDiscoveryFloorWithList 只留「关注」分栏并清它的红点，
+// 底栏「逛」本身是主程序写死的，去不掉。
+function discovery(obj) {
+if (!Array.isArray(obj.indexBanner)) return false;
+const kept = obj.indexBanner.filter((b) => b && String(b.title || "").trim() === "关注");
+if (!kept.length || kept.length === obj.indexBanner.length) return false;
+kept[0].redPointStatus = 0;
+obj.indexBanner = kept; obj.defaultTabId = String(kept[0].id); obj.redShowTabId = "";
+return true;
+}
+
+// ── 四、消息 ──
+// 底部推荐抽屉和推广标签红点。
+
+// uniformRecommend 无后缀就是消息页底部推荐抽屉：
+// 第 1 页带 recommend_message_tab，往下滑的每一页都带 userFlagInfo +
+// isRetry + title，认出来就把商品列表和分类标签全清空。消息中心
+// （appid=MessageCenter）直接回空结果。其余 uniformRecommend 不进这里。
+function recommend(obj) {
+if (/[?&]appid=MessageCenter(?:&|$)/i.test(url)) {
+for (const k of Object.keys(obj)) delete obj[k];
+Object.assign(obj, { code: "0", hasNext: false, wareInfoList: [], floors: [], data: [], list: []});
+return true;
+}
+const isMsg = (obj.tabTnInfo && JSON.stringify(obj.tabTnInfo).includes("recommend_message_tab")) ||
+("userFlagInfo" in obj && "isRetry" in obj && "title" in obj);
+if (!isMsg) return false;
+obj.wareInfoList = []; obj.tabs = []; obj.hasNext = false; delete obj.interactiveTab;
+return true;
+}
+
+// msgConfig 控制消息页底部推荐抽屉的吸底和露出高度，
+// 改成不吸底、高度 0，等于把抽屉藏起来，和上面清数据配合。
+function msgConfig(obj) {
+const ab = obj.abtestResultMap;
+let ch = false;
+if (ab && ab.feedStickyBottom && ab.feedStickyBottom.result && ab.feedStickyBottom.result.hitFeedStickyBottom === "1") { ab.feedStickyBottom.result.hitFeedStickyBottom = "0"; ch = true;}
+if (ab && ab.feedHeightTest && ab.feedHeightTest.result && ab.feedHeightTest.result.feedHeight!== "0") { ab.feedHeightTest.result.feedHeight = "0"; ch = true;}
+return ch;
+}
+
+// queryMessages 里「优惠」「互动」两个推广标签的红点清零。
+// 只清红点，标签和列表本身不动。
+function queryMessages(obj) {
+let ch = false;
+const isPromo = (x) => x && (/^(?:Promotion|Interact)$/.test(String(x.tabName)) ||
+String(x.accountType) === "2" || String(x.accountType) === "12" ||
+x.tabId === "1_2" || x.tabId === "1_12");
+if (Array.isArray(obj.topTabList)) {
+for (const p of obj.topTabList.filter(isPromo)) {
+if (p.bubblesCount || p.redPoint || p.oldBubblesCount || p.oldRedPoint) ch = true;
+p.bubblesCount = 0; p.oldBubblesCount = 0; p.redPoint = false; p.oldRedPoint = false;
+}
+}
+return ch;
+}
+
+// ── 五、我的 ──
+// 下面推荐信息流和红点气泡。
+
+// personinfoBusiness 只做两件事：
+// 1. 删下面的推荐信息流楼层（recommendfloor / recommendFloor /
+// recommendFloorTN）；
+// 2. 清小红点和气泡：楼层内部的红点列表、标题栏气泡、常见提示和弹窗
+// 列表，以及右上角设置图标上的「工具」气泡。
+// 钱包、订单、资产等楼层本身都不动。
+function personinfo(obj) {
+const DROP = new Set(["recommendfloor", "recommendFloor", "recommendFloorTN"]);
+const POP = ["titleBarIconBubble", "titleBarIconBubbleHeadGp"];
+let ch = false;
+const clean = (floors) => {
+if (!Array.isArray(floors)) return floors;
+const out = [];
+for (const f of floors) {
+if (!f || typeof f!== "object") continue;
+if (DROP.has(String(f.mId || "")) || DROP.has(String(f.refId || ""))) { ch = true; continue;}
+const d = f.data;
+if (d && typeof d === "object") {
+if (del(d, POP)) ch = true;
+if (Array.isArray(d.commonTips) && d.commonTips.length) { d.commonTips = []; ch = true;}
+if (Array.isArray(d.commonWindows) && d.commonWindows.length) { d.commonWindows = []; ch = true;}
+const td = d.tnData;
+if (td && typeof td === "object" && del(td, ["redDotList"])) ch = true;
+const nav = d.topNavigationBar;
+if (nav && Array.isArray(nav.settingInfos)) {
+for (const s of nav.settingInfos) if (s && s.redDot && s.redDot.bubbleText) { delete s.redDot; ch = true;}
+}
+}
+out.push(f);
+}
+return out;
+};
+if (Array.isArray(obj.floors)) obj.floors = clean(obj.floors);
+if (obj.others && Array.isArray(obj.others.floors)) obj.others.floors = clean(obj.others.floors);
+if (del(obj, POP)) ch = true;
+return ch;
+}
+
+// ── 六、商品页 ──
+
 // queryWechatDomainActivity_jsf 是商品页右上角分享键上
 // 冒出来的「领福利」气泡，清空文字和红点，分享本身不受影响。
 function shareBubble(obj) {
@@ -291,6 +307,7 @@ if (!d || typeof d!== "object" ||!d.bubbleTextContent) return false;
 d.bubbleTextContent = ""; d.redDotStatus = 0; d.hitActivity = false; d.isHitActivity = false;
 return true;
 }
+
 }
 // 入口：跑主函数，任何意外都放行原响应，绝不卡住 App。
 try { jdLite();} catch (_) { $done({});}
