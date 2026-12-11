@@ -30,6 +30,49 @@ rules:
       match: janapi.jd.com
       policy: REJECT
 
+  - and:
+      match:
+        - domain_suffix:
+            match: jd.com
+        - protocol:
+            match: quic
+      policy: REJECT
+  - and:
+      match:
+        - domain_suffix:
+            match: jddj.com
+        - protocol:
+            match: quic
+      policy: REJECT
+  - and:
+      match:
+        - domain_suffix:
+            match: 360buyimg.com
+        - protocol:
+            match: quic
+      policy: REJECT
+  - and:
+      match:
+        - domain_suffix:
+            match: 360buy.com
+        - protocol:
+            match: quic
+      policy: REJECT
+  - and:
+      match:
+        - domain_suffix:
+            match: 3.cn
+        - protocol:
+            match: quic
+      policy: REJECT
+  - and:
+      match:
+        - domain_suffix:
+            match: jdcloud.com
+        - protocol:
+            match: quic
+      policy: REJECT
+
 header_rewrites:
   - delete:
       match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
@@ -59,7 +102,7 @@ header_rewrites:
 scriptings:
   - http_response:
       name: 京东去开屏_start
-      match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:[^#]*&)?functionId=start(?:&[^#]*)?$'
+      match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:[^#]*&)?functionId=(?:basicConfig|start)(?:&[^#]*)?$'
       script_url: 'https://raw.githubusercontent.com/ioreal4me/test/main/jd-start.js'
       body_required: true
       timeout: 8
