@@ -38,9 +38,10 @@ rules:
   # ── 拦截京东私有加密通道（网络层）──
   # 京东 16.2+ 有一条私有加密通道：App 和核心 API 网关之间开一条非 HTTPS 的长连接
   # （日志里首字节 16 5f 58），走它的请求绕过 MITM，脚本看不见也改不了。
-  # 上游的写法是「域名 + 443 端口 + 不是 HTTPS 就拒绝」；Egern 里这种非 HTTP 的
-  # TLS 连接报的是 tcp 协议，所以这里写成「域名 + 443 端口 + tcp 就拒绝」，
-  # 效果一样：私有通道被断，App 回退到普通 HTTPS，脚本就能处理了。
+  # 写法和上游一致：「域名 + 443 端口 + 不是 HTTPS 就拒绝」。正常的 HTTPS 接口
+  # 请求是 HTTPS，不会被拦；私有通道不是 HTTPS，被断后 App 回退到普通 HTTPS，
+  # 脚本就能处理了。注意不能写成「协议是 tcp 就拒绝」——正常 HTTPS 连接底层
+  # 也是 tcp，那样会把正常接口请求一起误杀（实测过，整个模块失效）。
   # 注意范围只能是已纳入 MITM 的两个核心网关，绝不能扩大到整个 jd.com，
   # 否则会误杀 h5.m / item.m / u.jd 等一百多个正常网页和加购风控子域
   # （那些子域在关抓包时协议也显示为 tcp）。api-ai.jd.com 不拦，搜索要用，
@@ -52,8 +53,10 @@ rules:
             match: api.m.jd.com          # 京东核心 API 网关（主接口都在这）
         - dest_port:
             match: "443"
-        - protocol:
-            match: tcp                   # 非 HTTPS 的私有通道连接
+        - not:
+            match:
+              protocol:
+                match: https             # 不是 HTTPS 的才是私有通道，拒绝它
       policy: REJECT-NO-DROP
   - and:
       match:
@@ -61,8 +64,10 @@ rules:
             match: beta-api.m.jd.com     # 京东核心 API 网关（beta 备用网关）
         - dest_port:
             match: "443"
-        - protocol:
-            match: tcp
+        - not:
+            match:
+              protocol:
+                match: https
       policy: REJECT-NO-DROP
 
   # ── 拦截 QUIC ──
