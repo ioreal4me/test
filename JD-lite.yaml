@@ -1,34 +1,25 @@
 # JD-lite.yaml — 京东去广告精简版模块（测试版）
-# 来源：Hey-sayiwanna 的 JDPure 模块（Surge 版 v19）移植版的精简抽取，
-#       只保留下面范围，注释按精简版重写。配套脚本是同目录的 JD-lite.js。
+# 配套脚本是同目录的 JD-lite.js，比价脚本在 iTool 仓库。
 # 只做这些事：去开屏；去消息页、我的页下面的推荐信息流；去首页右上角轮播和下拉二楼；
 #       逛页只留「关注」分栏；去小红点和气泡（底栏角标、消息推广红点、
 #       我的页红点和工具气泡、逛页关注红点、商品页分享领福利气泡、
 #       引导气泡、悬浮挂件、特价/新品页底部浮标）；搜索精简（搜索框推广词、搜索页热榜、
 #       秒送搜索推荐榜单）；慢慢买比价（历史价格）。没有开关、没有设置页。
-# 结构：规则（拦私有通道/QUIC/HTTPDNS/广告域名）→ 请求头改写（剥加密协商头）→
-#       本地应答（弹窗/角标接口直接回空）→ 脚本（按接口清理响应）→ MITM 主机名。
-# 移植说明：上游规则里的 extended-matching / pre-matching 是 Surge 匹配标志，
-#       Egern 的 domain / domain_suffix 本身按主机名匹配，效果一致，这里省略；
-#       上游 [Host] 把 *.jddebug.com 解析到 0.0.0.0，Egern 里下面的拦截规则
-#       按主机名直接拒绝，不需要先解析，所以省略 DNS 段。
+# 结构：规则 → 请求头改写 → 本地应答 → 脚本 → MITM 主机名。
+# 规则和请求头改写是给脚本打底的：不拦私有通道、不剥加密头，
+# 开屏和信息流这些响应脚本就读不到。
 
-name: 京东去广告精简版v7
+name: 京东去广告精简版v8
 description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播和下拉二楼，逛页只留关注，去小红点、气泡和活动页浮标，搜索精简，含慢慢买比价。没有开关，装上生效。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
 homepage: https://github.com/Hey-sayiwanna/Surge-Modules
 
 rules:
-  # ── 拦截京东私有加密通道（网络层）──
-  # 京东 16.2+ 有一条私有加密通道：App 和核心 API 网关之间开一条非 HTTPS 的长连接，
-  # 走它的请求绕过 MITM，脚本看不见也改不了。写法和上游一致：「域名 + 443 端口 +
-  # 不是 HTTPS 就拒绝」。正常 HTTPS 接口请求不会被拦；私有通道被断后 App 回退到
-  # 普通 HTTPS，脚本就能处理了。注意不能写成「协议是 tcp 就拒绝」——正常 HTTPS
-  # 连接底层也是 tcp，那样会把正常接口一起误杀（实测过，整个模块失效）。
-  # 范围只能是两个核心网关，绝不能扩大到整个 jd.com，否则误杀大量正常子域。
-  # api-ai.jd.com 不拦，搜索要用，而且它从不回退到普通 HTTPS，拦了搜索会坏。
-  # REJECT-NO-DROP 是立刻拒绝，App 马上回退，不用等超时。
+  # ── 私有加密通道 ──
+  # 两个核心网关的非 HTTPS 连接直接拒绝，App 回退到普通 HTTPS，
+  # 脚本才能处理开屏、信息流这些响应。正常 HTTPS 不受影响；
+  # api-ai 不拦，搜索要用。
   - and:
       match:
         - domain:
@@ -52,9 +43,8 @@ rules:
                 match: https
       policy: REJECT-NO-DROP
 
-  # ── 拦截 QUIC ──
-  # QUIC 是基于 UDP 的传输协议，代理软件没法 MITM 解密。京东相关域名禁掉 QUIC，
-  # 逼 App 回退到 TCP 的 HTTPS，请求才能被脚本和规则处理。只禁 QUIC，不影响 HTTPS。
+  # ── QUIC ──
+  # 京东相关域名禁 QUIC，回退到 HTTPS 才能解密处理。
   - and:
       match:
         - domain_suffix:
@@ -98,12 +88,9 @@ rules:
             match: quic
       policy: REJECT-NO-DROP
 
-  # ── 拦截京东 HTTPDNS ──
-  # HTTPDNS 是京东自己的域名解析服务：App 直接问京东的服务器要 IP，绕过代理软件
-  # 的 DNS，广告域名就可能解析出真实 IP 直连、躲过规则。把 HTTPDNS 的域名和
-  # 服务器 IP 都拦掉，App 只能用代理软件的 DNS。脚本里也会在 basicConfig 把
-  # HTTPDNS 开关关掉，这里是网络层兜底。IP 规则带 no_resolve，表示按 IP 直接
-  # 匹配、不为了判断先去解析域名。
+  # ── HTTPDNS ──
+  # 拦掉京东自己的域名解析，广告域名才不会绕过规则直连。
+  # 脚本里也会关 basicConfig 的 HTTPDNS 开关，这里是兜底。
   - domain:
       match: dns.jd.com                  # 京东 HTTPDNS 服务域名
       policy: REJECT-NO-DROP
@@ -138,10 +125,8 @@ rules:
       match: '^https?://dns\.jd\.com/'   # HTTPDNS 的 HTTP 查询地址，再拦一层
       policy: REJECT-NO-DROP
 
-  # ── 拦截纯广告 / 追踪 / 诊断域名 ──
-  # 下面十一个是京东的广告投放、曝光点击追踪和诊断探测域名，正常购物用不到，
-  # 全部秒断。开屏素材和广告投放也走这组域名，一并拦掉作兜底。
-  # 保留 kepler / du.jd.com / mapi.m.jd.com 不拦，确保外部优惠口令还能唤起京东。
+  # ── 广告 / 追踪域名 ──
+  # 正常购物用不到，全部拒绝，开屏素材也走这组域名。
   - domain_suffix:
       match: jddebug.com                 # 京东调试探测域名（随机子域）
       policy: REJECT-NO-DROP
@@ -176,12 +161,9 @@ rules:
       match: janapi.jd.com               # 京东广告接口域名
       policy: REJECT-NO-DROP
 
-# ── 请求头改写：剥掉加密协商头 ──
-# 京东 16.2+ 的网关会协商响应加密：App 带 j-e-c / j-e-h 等头，服务器就回密文，
-# 脚本读不懂、清理失效。删掉这几个头，服务器回退到明文 JSON。
-# available-dictionary 是字典压缩协商头，带上可能回 dcb 压缩包，同样删掉。
-# 大小写两种写法都删。覆盖主接口、beta 网关、api-ai 三个网关；
-# 前提是它们都在下面 MITM 名单里，解密后才能改请求头。
+# ── 请求头改写 ──
+# 删加密和字典压缩协商头，服务器才回明文，脚本才能清理。
+# 大小写两种写法都删，覆盖三个 API 网关。
 header_rewrites:
   - delete:
       match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
@@ -208,10 +190,8 @@ header_rewrites:
       name: Available-Dictionary         # 同上，首字母大写写法
       type: request
 
-# ── 本地应答（Map Local）：只留弹窗 / 角标 / 气泡 / 搜索推广接口 ──
-# 匹配到的请求不连京东服务器，直接在本地返回写好的空结果，App 就不弹、不显示。
-# 返回的 JSON 形状要和真接口一致，不然 App 解析失败可能重试或报错。
-# 前提：这些域名都在下面 MITM 名单里，HTTPS 解密后才能本地应答。
+# ── 本地应答 ──
+# 弹窗、角标、气泡、搜索推广接口直接在本地回空，不连服务器。
 map_locals:
   # 广告弹窗 / 引导气泡 / 秒送冷启动气泡 / 底栏视频角标等一串接口：
   # queryPagePopWindow 页面弹窗、babelGetGuideTips 引导提示、getWidget 挂件、

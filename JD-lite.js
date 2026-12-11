@@ -1,6 +1,6 @@
 // JD-lite.js — 京东去广告精简版脚本（测试版）
-// 来源：Hey-sayiwanna 的 JDPure 脚本，只抽取下面几类处理，逻辑与上游一致，
-// 注释按精简版范围重写。配套模块是同目录的 JD-lite.yaml。
+// 配套模块是同目录的 JD-lite.yaml。慢慢买比价不在这个脚本里，
+// 是模块里另外两个入口。
 // 只做这些事：
 // 1. 去开屏广告；
 // 2. 去消息页、我的页下面的推荐信息流；
@@ -11,8 +11,8 @@
 // 以及特价 / 新品页底部「下滑领取优惠券」这类浮标）；
 // 6. 搜索精简：首页搜索框轮播推广词、搜索页底部热榜、秒送搜索推荐榜单
 // 由模块本地应答和脚本清空，「搜索发现」不动。
-// 不做：首页图标和顶栏、购物车、订单物流、秒送外卖、H5 活动页楼层精简等
-// 全功能版的其余精简；没有开关、没有设置页，装上就按上面范围生效。
+// 不做：首页图标排和顶栏、购物车、订单物流、秒送外卖、活动页楼层精简。
+// 没有开关、没有设置页，装上就按上面范围生效。
 // 安全原则：整个脚本包在 try 里，任何一步出错都直接放行原响应（$done({})），
 // 绝不让 App 卡住等超时；没改动时也原样放行，只有真的改了才返回新 body。
 function jdLite() {
@@ -72,8 +72,8 @@ o[k] = b;
 return true;
 }
 
-// basicConfig 是京东启动时拉的基础配置，精简版只动和上面范围
-// 直接相关的开关：
+// basicConfig 是京东启动时拉的基础配置。精简版只关会影响上面
+// 处理能不能生效的开关：
 // 1. 关 HTTPDNS（httpdns / dnsvip / dnsvip_v6 / JDReactDNS），让域名解析
 // 走代理软件，广告域名才能被模块规则拦住；
 // 2. 关传输和请求体加密（encryptTransmission、PhcEngine、购物车和搜索的
@@ -162,8 +162,9 @@ if (ab && ab.feedHeightTest && ab.feedHeightTest.result && ab.feedHeightTest.res
 return ch;
 }
 
-// welcomeHome 只删右上角轮播活动 promotionTabs，
-// 以及楼层里 topRotate 类型的轮播楼层。顶栏、图标、商品流都不动。
+// welcomeHome 是首页数据。精简版只删：右上角轮播、下拉二楼、
+// 搜索推广图标、悬浮层、活动日历、顶部大背景图、皮肤配置，
+// 以及轮播和悬浮类的楼层。顶栏、图标排、商品流都不动。
 function welcomeHome(obj) {
 let ch = false;
 for (const o of [obj, obj.data]) {
@@ -224,8 +225,6 @@ obj.indexBanner = kept; obj.defaultTabId = String(kept[0].id); obj.redShowTabId 
 return true;
 }
 
-// queryWechatDomainActivity_jsf 是商品页右上角分享键上
-// 冒出来的「领福利」气泡，清空文字和红点，分享本身不受影响。
 // hotSearchTerms 是搜索页底部的热榜（京东热榜 / 今日热搜 / 数码极客…，
 // 京东和秒送的搜索页都是这个接口），整表清空；「搜索发现」不在这个接口里。
 function hotSearchTerms(obj) {
@@ -284,6 +283,8 @@ const json = JSON.stringify(d).replace(/<\//g, "<\\/").replace(/\u2028/g, "\\u20
 return $done({ body: body.slice(0, a) + json + (semi ? ";" : "") + body.slice(b) });
 }
 
+// queryWechatDomainActivity_jsf 是商品页右上角分享键上
+// 冒出来的「领福利」气泡，清空文字和红点，分享本身不受影响。
 function shareBubble(obj) {
 const d = obj.data;
 if (!d || typeof d!== "object" ||!d.bubbleTextContent) return false;
