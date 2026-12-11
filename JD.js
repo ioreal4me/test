@@ -21,7 +21,7 @@ function jdpure() {
   // 参数格式不一样，所以这里先认平台（IS_LOON / IS_QX），再把存储读写（store）和
   // 本地应答（echo）封装成统一接口，后面的代码就不用管平台差异了。
   // $argument 可能是对象（Loon）、JSON 字符串、或「键=值&键=值」字符串（Surge），
-  // 三种都解析；Egern 原生 scripting 改走 ctx.env（见下面）。值只认 1/0、true/false。
+  // 三种都解析；Egern 兼容模式改读 Egern.arguments（见下面）。值只认 1/0、true/false。
   // 占位符没被替换时（以 {{{ 开头）直接忽略、回退到默认值，参数没传进来也能正常跑。
   // 1. 开关：Surge 参数 → 京东「设置 → 去广告设置」里保存的值（优先）
   const args = { top_keep_tejia: 1, top_keep_new: 0, keep_wallet: 0 };
@@ -80,39 +80,28 @@ function jdpure() {
       }
     }
   }
-  // Egern 原生 scripting 不传 $argument，模块参数改走 env（ctx.env）进来，
-  // 键名和模块参数一致；有就覆盖默认值，App 里保存的值仍然最后覆盖。
-  // 2026-12-11 实测：argument 方式改模块参数不生效，所以加这条 env 通道。
-  if (typeof ctx !== "undefined" && ctx && ctx.env && typeof ctx.env === "object") {
-    for (const k of Object.keys(ctx.env)) applyArgVal(k, ctx.env[k]);
+  // Egern 兼容模式下 ctx 不存在、$argument 也不传，模块参数挂在
+  // Egern.arguments 对象里（键名和模块参数一致，值是字符串）。
+  // 2026-12-11 诊断实测确认；有就覆盖默认值，App 里保存的值仍然最后覆盖。
+  if (typeof Egern !== "undefined" && Egern && Egern.arguments && typeof Egern.arguments === "object") {
+    for (const k of Object.keys(Egern.arguments)) applyArgVal(k, Egern.arguments[k]);
   }
   const SETTINGS_KEY = "JDPure_settings";
   let saved = null;
   try { const raw = readStore(SETTINGS_KEY); if (raw) saved = JSON.parse(raw); } catch (_) { saved = null; }
-  // 临时（v5 参数测试）：先不让保存值覆盖，只让模块参数决定开关，测参数通不通。
+  // 临时（v6 参数测试）：先不让保存值覆盖，只让模块参数决定开关，测参数通不通。
   // 怀疑 Egern 里「恢复默认」没真删掉保存值（存储删除不可靠），一直盖着模块参数，
   // 所以这里直接绕开；测完恢复设置页时去掉这一行即可。
   saved = null;
   if (saved && typeof saved === "object") for (const k of Object.keys(args)) if (k in saved) args[k] = Number(saved[k]) ? 1 : 0;
 
-  // 临时诊断（v5）：v4 实测 ctx 不存在、$argument 没传、$env 没有，
-  // 但 Egern 全局是 object。这次把 Egern 对象里的键和值打出来，
-  // 看 env / 参数是不是挂在它下面。测完删掉这一段。
+  // 临时诊断（v6）：v5 实测参数在 Egern.arguments 里，脚本已改读它。
+  // 这次只打 arguments 和最终开关值，确认编辑参数后新值能进来。测完删掉这一段。
   if (typeof $request !== "undefined" && $request && /functionId=basicConfig(?:&|$)/.test(String($request.url || "")) &&
       typeof $notification !== "undefined" && $notification && typeof $notification.post === "function") {
     try {
-      let egernInfo = "-";
-      if (typeof Egern !== "undefined" && Egern) {
-        egernInfo = Object.keys(Egern).map((k) => {
-          let v;
-          try { v = Egern[k]; } catch (_) { return k + ":?"; }
-          if (v && typeof v === "object") {
-            try { return k + "=" + JSON.stringify(v).slice(0, 100); } catch (_) { return k + ":[object]"; }
-          }
-          return k + "=" + String(v).slice(0, 40);
-        }).join(" | ");
-      }
-      $notification.post("JD参数诊断v5", "", "Egern{" + egernInfo + "} $environment:" + typeof $environment + " args:" + JSON.stringify(args));
+      const argInfo = (typeof Egern !== "undefined" && Egern && Egern.arguments) ? JSON.stringify(Egern.arguments) : "-";
+      $notification.post("JD参数诊断v6", "", "arguments:" + argInfo + " args:" + JSON.stringify(args));
     } catch (_) {}
   }
 
@@ -601,7 +590,7 @@ function jdpure() {
 
   // 设置页：头像卡片里「我的生活 · 重要的人…」去掉
   // myjdSetBusiness：设置页。原来在设置菜单最上面加「去广告设置」入口
-  // （跳到本地设置页 pro.m.jd.com/jdpure/settings）；v5 参数测试暂时不加这个入口，
+  // （跳到本地设置页 pro.m.jd.com/jdpure/settings）；v6 参数测试暂时不加这个入口，
   // 设置页脚本入口也去掉了，先只靠模块参数控制开关。头像卡片里的
   // 「我的生活 · 重要的人…」照常去掉。
   function myjdSet(obj) {
@@ -609,7 +598,7 @@ function jdpure() {
     let ch = false;
     const menu = obj.floors.find((f) => f && f.data && Array.isArray(f.data.nodes) && f.data.nodes.some((n) => n && n.functionId === "tongyong")) ||
       obj.floors.find((f) => f && f.tnConfig && /setting_menu/.test(String(f.tnConfig.templateId || "")) && f.data && Array.isArray(f.data.nodes));
-    // 临时关闭设置入口注入（v5 参数测试），恢复时去掉 false &&
+    // 临时关闭设置入口注入（v6 参数测试），恢复时去掉 false &&
     if (false && menu && !menu.data.nodes.some((n) => n && n.functionId === "jdpureSetting")) {
       const ref = menu.data.nodes.find((n) => n && n.functionId === "tongyong") || menu.data.nodes[0] || {};
       menu.data.nodes.unshift({
