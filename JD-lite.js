@@ -1,15 +1,12 @@
-// JD-lite.js — 京东去广告精简版脚本（测试版）
-// 配套模块是同目录的 JD-lite.yaml。
-// 慢慢买比价不在这个脚本里，是模块里另外两个入口。
+// JD-lite.js — 京东去广告脚本精简版
+// 上游作者：https://github.com/Hey-sayiwanna
 // 只做这些事：
-// 1. 去开屏广告；
-// 2. 去消息页、我的页下面的推荐信息流；
-// 3. 去首页右上角轮播和下拉二楼；
-// 4. 逛页只留「关注」分栏；
-// 5. 去小红点、气泡和浮标。
-// 6. 搜索精简，「搜索发现」不动。
-// 不做：首页图标排和顶栏、购物车、订单物流、秒送外卖、活动页楼层精简。
-// 没有开关、没有设置页，装上就按上面范围生效。
+// 1. 去除开屏广告。
+// 2. 去除消息页、我的页下面的推荐信息流。
+// 3. 去除首页右上角轮播和下拉二楼。
+// 4. 逛页只留「关注」分栏。
+// 5. 去除小红点、气泡和浮标。
+// 6. 精简搜索页。
 // 安全原则：出错就放行原响应，绝不让 App 卡住等超时。
 // 没改动时原样放行，只有真的改了才返回新 body。
 function jdLite() {
@@ -53,8 +50,9 @@ let changed = false;
 try { changed = handler(obj) === true;} catch (_) { changed = false;}
 return $done(changed? { body: JSON.stringify(obj)}: {});
 
-// del 删键，filt 过滤数组。
-// 两者都返回有没有改动。
+// del 用来删字段，比如删轮播和二楼。
+// filt 用来筛楼层列表，比如去掉悬浮楼层。
+// 改没改动会返回给脚本，没改就原样放行。
 function del(o, keys) {
 let hit = false;
 if (o && typeof o === "object") for (const k of keys) if (k in o) { delete o[k]; hit = true;}
@@ -69,7 +67,7 @@ o[k] = b;
 return true;
 }
 
-// ── 一、启动 ──
+// ── 启动 ──
 // 开屏和基础配置，App 冷启动时先处理。
 
 // basicConfig 是京东启动时拉的基础配置。
@@ -113,12 +111,12 @@ if ("showTimesDaily" in obj && obj.showTimesDaily!== 0) { obj.showTimesDaily = 0
 return ch;
 }
 
-// ── 二、首页 ──
+// ── 首页 ──
 // 首页本体、搜索页、顶部的特价 / 新品页。
 
 // welcomeHome 是首页数据。
 // 只删右上角轮播、下拉二楼、搜索推广图标和悬浮层。
-// 活动日历、顶部大背景图、皮肤配置也删。
+// 删活动日历、顶部大背景图、皮肤配置。
 // 顶栏、图标排、商品流都不动。
 function welcomeHome(obj) {
 let ch = false;
