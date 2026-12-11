@@ -78,9 +78,9 @@ function jdpure() {
       }
     }
   }
-  // Egern 兼容模式下 ctx 不存在、$argument 也不传，模块参数挂在
-  // Egern.arguments 对象里（键名和模块参数一致，值是字符串）。
-  // 2026-12-11 诊断实测确认；有就覆盖默认值。
+  // Egern 兼容模式下 ctx 不存在、$argument 也不传，模块参数经模块 env
+  // 占位符替换后挂在 Egern.arguments 对象里（键名和模块参数一致，值是字符串）。
+  // 2026-12-11 诊断实测确认，模块里的 env 不能删；有就覆盖默认值。
   if (typeof Egern !== "undefined" && Egern && Egern.arguments && typeof Egern.arguments === "object") {
     for (const k of Object.keys(Egern.arguments)) applyArgVal(k, Egern.arguments[k]);
   }

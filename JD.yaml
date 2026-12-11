@@ -17,13 +17,13 @@
 #     map_locals body 是文本，这里省略了；它只是消息页图标对齐用的装饰图，
 #     加载不到最多图标位置略偏，不影响去广告。
 
-name: 京东去广告v7
+name: 京东去广告v8
 description: 京东 / 京东外卖去广告与界面精简：去开屏、弹窗、首页图标、搜索热榜、推荐流广告、消息页推广、购物车推荐、秒送与外卖横幅等。三个开关（顶栏保留特价默认开、顶栏保留新品默认关、我的保留钱包默认关）可在模块参数里改。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
 homepage: https://github.com/Hey-sayiwanna/Surge-Modules
 
-# 三个开关的默认值；在 Egern 里编辑参数后，脚本从 Egern.arguments 读到新值
+# 三个开关的默认值；在 Egern 里编辑参数后，经脚本入口的 env 占位符传进脚本
 compat_arguments:
   顶栏保留特价: "1"
   顶栏保留新品: "0"
@@ -359,9 +359,10 @@ map_locals:
 # ── 脚本 ──
 # 两个脚本入口共用同一份 JD.js，靠 URL 区分：
 # 核心脚本处理京东 JSON 接口的响应；H5 脚本处理秒送购物页 / 新品页的 HTML 响应。
-# 三个开关只由模块参数控制，没有本地设置页。模块参数由 Egern 放进脚本的
-# Egern.arguments 对象（2026-12-11 诊断实测，编辑参数已确认生效），
-# 脚本直接读它；兼容模式下 ctx 不存在、Surge 的 argument 也不传。
+# 三个开关只由模块参数控制，没有本地设置页。传参链路（2026-12-11 诊断实测）：
+# compat_arguments 的值经下面 env 里的 {{{...}}} 占位符替换，Egern 再把 env
+# 放进脚本的 Egern.arguments 对象，脚本读它。env 不能删，删了参数就进不来
+# （v7 删过，编辑参数立刻不生效）。兼容模式下 ctx 不存在、Surge 的 argument 也不传。
 scriptings:
   # 核心脚本（上游 JDPure-Core）：只认 URL 里带 functionId 的目标接口，
   # 京东主接口、api-ai、秒送的 color.jddj.com 都算；不带 functionId 的请求
@@ -384,6 +385,10 @@ scriptings:
       body_required: true
       max_size: 2097152
       timeout: 8
+      env:
+        顶栏保留特价: "{{{顶栏保留特价}}}"
+        顶栏保留新品: "{{{顶栏保留新品}}}"
+        我的保留钱包: "{{{我的保留钱包}}}"
   # H5 活动页脚本（上游 JDPure-H5）：秒送「购物」页藏顶部两排图标，
   # 新品页只留商品流。两个活动页 id 分别对应购物页和新品页。
   - http_response:
@@ -393,6 +398,10 @@ scriptings:
       body_required: true
       max_size: 2097152
       timeout: 8
+      env:
+        顶栏保留特价: "{{{顶栏保留特价}}}"
+        顶栏保留新品: "{{{顶栏保留新品}}}"
+        我的保留钱包: "{{{我的保留钱包}}}"
 
 # ── MITM 主机名 ──
 # 上面请求头改写、本地应答、脚本都要先解密 HTTPS 才能生效，所以相关域名
