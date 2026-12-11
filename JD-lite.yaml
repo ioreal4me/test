@@ -8,7 +8,7 @@
 # 规则和请求头改写是给脚本打底的。
 # 不拦私有通道、不剥加密头，脚本就读不到响应。
 
-name: 京东去广告精简版v13
+name: 京东去广告精简版v14
 description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播和下拉二楼，逛页留关注分栏，删关注以外的分栏，去小红点、气泡和活动页浮标，搜索精简，含慢慢买比价。没有开关，装上生效。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna

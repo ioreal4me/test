@@ -25,20 +25,20 @@ const m = url.match(/[?&]functionId=([^&#]+)/);
 let fid = m? m[1]: "";
 try { fid = decodeURIComponent(fid);} catch (_) {}
 const H = {
-basicConfig,
-start,
-uniformRecommend: recommend,
-msgConfig,
-welcomeHome,
-personinfoBusiness: personinfo,
-jdDiscoveryFloorWithList: discovery,
-hotSearchTerms,
-qryAppBabelFloors: babelFloors,
-queryUpgradeMultiTab: babelTabs,
-queryWechatDomainActivity_jsf: shareBubble
+basicConfig, // 基础配置
+start, // 开屏广告
+uniformRecommend: recommend, // 消息页底部推荐抽屉
+msgConfig, // 消息抽屉吸底和高度
+welcomeHome, // 首页
+personinfoBusiness: personinfo, // 我的页
+jdDiscoveryFloorWithList: discovery, // 逛页分栏
+hotSearchTerms, // 搜索页热榜
+qryAppBabelFloors: babelFloors, // 特价页和新品页楼层
+queryUpgradeMultiTab: babelTabs, // 特价页和新品页分栏
+queryWechatDomainActivity_jsf: shareBubble // 商品页分享气泡
 };
 const handler = (Object.prototype.hasOwnProperty.call(H, fid) && H[fid]) ||
-(/^queryMessages/.test(fid)? queryMessages: null);
+(/^queryMessages/.test(fid)? queryMessages: null); // 消息页推广红点
 if (!handler) return $done({});
 if (fid === "queryWechatDomainActivity_jsf" &&!/bubbleTextContent/.test(body)) return $done({});
 if (fid === "hotSearchTerms" && !/"rankName"/.test(body)) return $done({});
@@ -73,7 +73,6 @@ return true;
 // basicConfig 关掉 HTTPDNS 和加密，后面的处理才能读到响应。
 // start 清掉开屏广告素材，冷启动不弹开屏。
 
-// basicConfig 是京东启动时拉的基础配置。
 // 1. 关 HTTPDNS，广告域名不会绕过规则。
 // 2. 关加密，响应是明文，脚本能改。
 // 3. 删私有通道开关，请求走普通 HTTPS。
@@ -103,9 +102,8 @@ if (d.JDCronet) del(d.JDCronet, ["enc_switch", "enc_businessTask"]);
 return true;
 }
 
-// start 是开屏广告配置。
-// images 和 data 是素材列表，showTimesDaily 是每天展示次数。
-// 三个都清掉或归零，就没有开屏可放。
+// 清除：images、data。
+// 归零：showTimesDaily。
 function start(obj) {
 let ch = false;
 if (Array.isArray(obj.images) && obj.images.length) { obj.images = []; ch = true;}
@@ -117,7 +115,6 @@ return ch;
 // ── 首页 ──
 // 首页本体、搜索页、顶部的特价 / 新品页。
 
-// welcomeHome 是首页数据。
 // 删除：右上角轮播、下拉二楼、搜索推广图标、悬浮层、活动日历、顶部大背景图、皮肤配置、轮播楼层、悬浮楼层。
 function welcomeHome(obj) {
 let ch = false;
@@ -130,14 +127,13 @@ if (filt(o, "floorList", (fl) => !(fl && /^(?:topRotate|searchIcon|photoCeiling|
 return ch;
 }
 
-// hotSearchTerms 是搜索页底部的热榜，整表清空。
+// 清除：热榜整表。
 function hotSearchTerms(obj) {
 if (!Array.isArray(obj.data) || !obj.data.length) return false;
 obj.data = [];
 return true;
 }
 
-// qryAppBabelFloors 是特价页和新品页的楼层数据。
 // 删除：floatLayerList、floatLayer 字段、template 为 floatLayer 的楼层。
 // 页面底部「下滑领取优惠券」浮标就是这些字段。
 function babelFloors(obj) {
@@ -151,7 +147,6 @@ if (filt(o, "floorList", (f) => !(f && f.template === "floatLayer"))) ch = true;
 return ch;
 }
 
-// queryUpgradeMultiTab 是特价 / 新品页的顶部分栏配置。
 // 删除：引导浮标 beckonLayerConfig。
 function babelTabs(obj) {
 let ch = del(obj, ["beckonLayerConfig"]);
@@ -188,7 +183,7 @@ return $done({ body: body.slice(0, a) + json + (semi ? ";" : "") + body.slice(b)
 
 // ── 逛 ──
 
-// jdDiscoveryFloorWithList 留「关注」分栏。
+// 留「关注」分栏。
 // 删关注以外的分栏。
 // 清关注分栏的红点。
 // 底栏「逛」本身去不掉。
@@ -204,7 +199,6 @@ return true;
 // ── 消息 ──
 // 底部推荐抽屉和推广标签红点。
 
-// uniformRecommend 无后缀就是消息页底部推荐抽屉。
 // 认出来就把商品列表和分类标签全清空。
 // 消息中心直接回空结果。
 function recommend(obj) {
@@ -220,7 +214,7 @@ obj.wareInfoList = []; obj.tabs = []; obj.hasNext = false; delete obj.interactiv
 return true;
 }
 
-// msgConfig 控制消息页底部推荐抽屉的吸底和露出高度。
+// 消息抽屉吸底和露出高度在这里改。
 // 改成不吸底、高度 0，抽屉就藏起来了。
 function msgConfig(obj) {
 const ab = obj.abtestResultMap;
@@ -248,7 +242,6 @@ return ch;
 // ── 我的 ──
 // 下面推荐信息流和红点气泡。
 
-// personinfoBusiness 处理我的页。
 // 删除：下面的推荐信息流楼层、设置图标上的「工具」气泡。
 // 清除：红点列表、标题栏气泡、常见提示、弹窗列表。
 function personinfo(obj) {
@@ -285,7 +278,6 @@ return ch;
 
 // ── 商品页 ──
 
-// queryWechatDomainActivity_jsf 是商品页分享键上的「领福利」气泡。
 // 清除：气泡文字、红点。
 function shareBubble(obj) {
 const d = obj.data;
