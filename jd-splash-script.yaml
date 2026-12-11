@@ -1,0 +1,45 @@
+name: 京东去开屏（脚本版）
+description: 只去京东开屏广告：单独的去开屏脚本处理 start 接口，不转 jq
+icon: https://raw.githubusercontent.com/ioreal4me/Egern/main/icon/jd.png
+author: Hey-sayiwanna
+homepage: https://github.com/ioreal4me/Egern
+
+header_rewrites:
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: j-e-c
+      type: request
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: J-E-C
+      type: request
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: j-e-h
+      type: request
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: J-E-H
+      type: request
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: available-dictionary
+      type: request
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: Available-Dictionary
+      type: request
+
+scriptings:
+  - http_response:
+      name: 京东去开屏_start
+      match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:[^#]*&)?functionId=start(?:&[^#]*)?$'
+      script_url: 'https://raw.githubusercontent.com/ioreal4me/test/main/jd-start.js'
+      body_required: true
+      timeout: 8
+
+mitm:
+  hostnames:
+    - api.m.jd.com
+    - beta-api.m.jd.com
+    - api-ai.jd.com

@@ -1,0 +1,20 @@
+name: 京东开屏抓包
+description: 临时抓包，只 MITM api.m.jd.com，不改任何内容，用来看 start 接口回的开屏素材地址
+rules:
+  - and:
+      match:
+        - domain:
+            match: quic-api.m.jd.com
+        - protocol:
+            match: quic
+      policy: REJECT
+  - and:
+      match:
+        - domain:
+            match: quic-api.m.jd.com
+        - protocol:
+            match: udp
+      policy: REJECT
+mitm:
+  hostnames:
+    - api.m.jd.com
