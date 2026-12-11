@@ -89,25 +89,30 @@ function jdpure() {
   const SETTINGS_KEY = "JDPure_settings";
   let saved = null;
   try { const raw = readStore(SETTINGS_KEY); if (raw) saved = JSON.parse(raw); } catch (_) { saved = null; }
-  // 临时（v4 参数测试）：先不让保存值覆盖，只让模块参数决定开关，测参数通不通。
+  // 临时（v5 参数测试）：先不让保存值覆盖，只让模块参数决定开关，测参数通不通。
   // 怀疑 Egern 里「恢复默认」没真删掉保存值（存储删除不可靠），一直盖着模块参数，
   // 所以这里直接绕开；测完恢复设置页时去掉这一行即可。
   saved = null;
   if (saved && typeof saved === "object") for (const k of Object.keys(args)) if (k in saved) args[k] = Number(saved[k]) ? 1 : 0;
 
-  // 临时诊断（v4）：冷启动拉 basicConfig 时弹一条通知，把参数通道的真实情况打出来，
-  // 看 ctx 在不在、env 里是什么、$argument 有没有。测完删掉这一段。
-  // 没弹通知说明新脚本没下载到（缓存）或通知没开，先别下结论。
+  // 临时诊断（v5）：v4 实测 ctx 不存在、$argument 没传、$env 没有，
+  // 但 Egern 全局是 object。这次把 Egern 对象里的键和值打出来，
+  // 看 env / 参数是不是挂在它下面。测完删掉这一段。
   if (typeof $request !== "undefined" && $request && /functionId=basicConfig(?:&|$)/.test(String($request.url || "")) &&
       typeof $notification !== "undefined" && $notification && typeof $notification.post === "function") {
     try {
-      const diag = "ctx:" + typeof ctx +
-        " env:" + (typeof ctx !== "undefined" && ctx && ctx.env ? JSON.stringify(ctx.env) : "-") +
-        " arg:" + typeof $argument + ":" + String(typeof $argument === "undefined" ? "" : $argument).slice(0, 60) +
-        " Egern:" + typeof Egern +
-        " $env:" + typeof $env +
-        " args:" + JSON.stringify(args);
-      $notification.post("JD参数诊断v4", "", diag);
+      let egernInfo = "-";
+      if (typeof Egern !== "undefined" && Egern) {
+        egernInfo = Object.keys(Egern).map((k) => {
+          let v;
+          try { v = Egern[k]; } catch (_) { return k + ":?"; }
+          if (v && typeof v === "object") {
+            try { return k + "=" + JSON.stringify(v).slice(0, 100); } catch (_) { return k + ":[object]"; }
+          }
+          return k + "=" + String(v).slice(0, 40);
+        }).join(" | ");
+      }
+      $notification.post("JD参数诊断v5", "", "Egern{" + egernInfo + "} $environment:" + typeof $environment + " args:" + JSON.stringify(args));
     } catch (_) {}
   }
 
@@ -596,7 +601,7 @@ function jdpure() {
 
   // 设置页：头像卡片里「我的生活 · 重要的人…」去掉
   // myjdSetBusiness：设置页。原来在设置菜单最上面加「去广告设置」入口
-  // （跳到本地设置页 pro.m.jd.com/jdpure/settings）；v4 参数测试暂时不加这个入口，
+  // （跳到本地设置页 pro.m.jd.com/jdpure/settings）；v5 参数测试暂时不加这个入口，
   // 设置页脚本入口也去掉了，先只靠模块参数控制开关。头像卡片里的
   // 「我的生活 · 重要的人…」照常去掉。
   function myjdSet(obj) {
@@ -604,7 +609,7 @@ function jdpure() {
     let ch = false;
     const menu = obj.floors.find((f) => f && f.data && Array.isArray(f.data.nodes) && f.data.nodes.some((n) => n && n.functionId === "tongyong")) ||
       obj.floors.find((f) => f && f.tnConfig && /setting_menu/.test(String(f.tnConfig.templateId || "")) && f.data && Array.isArray(f.data.nodes));
-    // 临时关闭设置入口注入（v4 参数测试），恢复时去掉 false &&
+    // 临时关闭设置入口注入（v5 参数测试），恢复时去掉 false &&
     if (false && menu && !menu.data.nodes.some((n) => n && n.functionId === "jdpureSetting")) {
       const ref = menu.data.nodes.find((n) => n && n.functionId === "tongyong") || menu.data.nodes[0] || {};
       menu.data.nodes.unshift({
