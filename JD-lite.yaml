@@ -13,7 +13,7 @@
 #       上游 [Host] 把 *.jddebug.com 解析到 0.0.0.0，Egern 里下面的拦截规则
 #       按主机名直接拒绝，不需要先解析，所以省略 DNS 段。
 
-name: 京东去广告精简版v3
+name: 京东去广告精简版v4
 description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播，逛页只留关注，去小红点、气泡和活动页浮标，搜索精简。没有开关，装上生效。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
@@ -256,7 +256,8 @@ map_locals:
     body: '{}'
 
 # ── 脚本 ──
-# 只有一个脚本入口，处理京东 JSON 接口的响应。functionId 名单就是精简版范围：
+# 核心脚本处理京东 JSON 接口的响应，H5 脚本只去新品页浮标。
+# functionId 名单就是精简版范围：
 # basicConfig 基础配置、start 开屏、uniformRecommend 消息页抽屉、
 # queryMessages 消息红点、msgConfig 消息抽屉高度、welcomeHome 首页右上角轮播、
 # personinfoBusiness 我的页信息流和红点气泡、jdDiscoveryFloorWithList 逛页、
@@ -273,14 +274,25 @@ scriptings:
       body_required: true
       max_size: 2097152
       timeout: 8
+  # H5 活动页脚本：新品页是 H5 页面，右下角「赢明星红包」浮标在页面内嵌
+  # 数据里，只去浮标，页面楼层不动。两个活动页 id 分别是秒送购物页和新品页。
+  - http_response:
+      name: 京东去广告精简版-H5浮标
+      match: '^https?://(?:pro|h5static)\.m\.jd\.com/mall/active/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)/'
+      script_url: 'https://raw.githubusercontent.com/ioreal4me/test/main/JD-lite.js'
+      body_required: true
+      max_size: 2097152
+      timeout: 8
 
 # ── MITM 主机名 ──
 # 上面请求头改写、本地应答、脚本都要先解密 HTTPS 才能生效，所以相关域名
-# 都要列在这里。精简版只有 API 网关、秒送搜索网关和底栏角标配置的存储域名。
+# 都要列在这里。精简版只有 API 网关、秒送搜索网关、H5 活动页和存储域名。
 mitm:
   hostnames:
     - api.m.jd.com                       # 京东核心 API 网关（主接口）
     - beta-api.m.jd.com                  # 京东核心 API 网关（beta 备用）
     - api-ai.jd.com                      # 京东 api-ai 网关（角标等接口）
     - color.jddj.com                     # 秒送网关（搜索推荐榜单本地应答）
+    - pro.m.jd.com                       # 京东 H5 活动页（新品页浮标）
+    - h5static.m.jd.com                  # 京东 H5 静态页面（新品页浮标）
     - storage.jd.com                     # 京东存储（底栏角标配置）

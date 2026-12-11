@@ -11,7 +11,7 @@
 // 以及特价 / 新品页底部「下滑领取优惠券」这类浮标）；
 // 6. 搜索精简：首页搜索框轮播推广词、搜索页底部热榜、秒送搜索推荐榜单
 // 由模块本地应答和脚本清空，「搜索发现」不动。
-// 不做：首页图标和顶栏、购物车、订单物流、秒送外卖、H5 活动页等
+// 不做：首页图标和顶栏、购物车、订单物流、秒送外卖、H5 活动页楼层精简等
 // 全功能版的其余精简；没有开关、没有设置页，装上就按上面范围生效。
 // 安全原则：整个脚本包在 try 里，任何一步出错都直接放行原响应（$done({})），
 // 绝不让 App 卡住等超时；没改动时也原样放行，只有真的改了才返回新 body。
@@ -20,6 +20,7 @@ const url = ($request && $request.url) || "";
 if (typeof $response === "undefined") return $done({});
 const body = $response && typeof $response.body === "string"? $response.body: "";
 if (body.length < 10) return $done({});
+if (url.includes("/mall/active/")) return h5Float();
 
 // 按 URL 里的 functionId 查表，只处理认识的接口，不认识的放行。
 // uniformRecommend 只认无后缀的消息页抽屉，首页 / 特价 / 购物车商品流不动；
@@ -233,9 +234,12 @@ return true;
 // 也就是页面底部「下滑领取优惠券」这类浮标。活动页楼层本身不动。
 function babelFloors(obj) {
 let ch = false;
-if (Array.isArray(obj.floatLayerList) && obj.floatLayerList.length) { obj.floatLayerList = []; ch = true; }
-if (del(obj, ["floatLayer"])) ch = true;
-if (filt(obj, "floorList", (f) => !(f && f.template === "floatLayer"))) ch = true;
+for (const o of [obj, obj.data]) {
+if (!o || typeof o !== "object") continue;
+if (Array.isArray(o.floatLayerList) && o.floatLayerList.length) { o.floatLayerList = []; ch = true; }
+if (del(o, ["floatLayer"])) ch = true;
+if (filt(o, "floorList", (f) => !(f && f.template === "floatLayer"))) ch = true;
+}
 return ch;
 }
 
@@ -246,6 +250,33 @@ let ch = del(obj, ["beckonLayerConfig"]);
 const mt = obj.upgradeMultiTab;
 if (mt && mt.tabConfig && del(mt.tabConfig, ["beckonLayerConfig"])) ch = true;
 return ch;
+}
+
+// 新品页是 H5 页面，右下角「赢明星红包」这类浮标在页面内嵌的
+// __react_data__ 数据里（activityData 的 floatLayerList 和 template 为
+// floatLayer 的楼层），不在服务器渲染的楼层里，可以安全地从数据里去掉。
+// 只去浮标，页面楼层本身不动，也不注入样式。
+function h5Float() {
+const mark = "window.__react_data__ = ";
+const st = body.indexOf(mark);
+const a = st < 0 ? -1 : st + mark.length;
+const b = a < 0 ? -1 : body.indexOf("\n", a);
+if (b <= a) return $done({});
+let raw = body.slice(a, b).trimEnd();
+const semi = raw.endsWith(";");
+if (semi) raw = raw.slice(0, -1);
+let d = null;
+try { d = JSON.parse(raw); } catch (_) { d = null; }
+const ad = d && d.activityData;
+if (!ad || !Array.isArray(ad.floorList)) return $done({});
+const isFloat = (f) => f && f.template === "floatLayer";
+if (!ad.floorList.some(isFloat) && !(Array.isArray(ad.floatLayerList) && ad.floatLayerList.length)) return $done({});
+ad.floorList = ad.floorList.filter((f) => !isFloat(f));
+if (Array.isArray(ad.orderedFloorList)) ad.orderedFloorList = ad.orderedFloorList.filter((f) => !isFloat(f));
+ad.floatLayerList = [];
+if ("haveFloatLayer" in ad) ad.haveFloatLayer = false;
+const json = JSON.stringify(d).replace(/<\//g, "<\\/").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+return $done({ body: body.slice(0, a) + json + (semi ? ";" : "") + body.slice(b) });
 }
 
 function shareBubble(obj) {
