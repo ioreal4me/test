@@ -1,12 +1,12 @@
 // JD.js — 京东去广告脚本（测试移植版）
-// 来源：Hey-sayiwanna 的 JDPure 脚本。逻辑与上游保持一致，只去掉了上游的版本历史
-//       注释、每个部分补了详细说明，设置页文案按 Egern 做了调整。配套模块是 JD.yaml。
+// 来源：Hey-sayiwanna 的 JDPure 脚本。去广告逻辑与上游保持一致，去掉了上游的
+//       版本历史注释和本地设置页，每个部分补了详细说明。配套模块是 JD.yaml。
 // 作用：拦截京东 / 京东外卖 App 的接口响应，按 functionId 分发到对应处理函数，
 //       把开屏、弹窗、首页图标、推荐流广告、消息页推广、购物车推荐等逐个清掉。
 // 安全原则：整个脚本包在 try 里，任何一步出错都直接放行原响应（$done({})），
 //       绝不让 App 卡住等超时；没改动时也原样放行，只有真的改了才返回新 body。
-// 三个开关（顶栏保留特价 / 顶栏保留新品 / 我的保留钱包）：先读模块参数，
-//       再读京东「设置 → 去广告设置」里保存的值，后者优先。
+// 三个开关（顶栏保留特价 / 顶栏保留新品 / 我的保留钱包）只由模块参数控制：
+//       Egern 里编辑模块参数即可，改完冷启动京东生效。
 function jdpure() {
   const url = ($request && $request.url) || "";
   const ua = (() => { const h = ($request && $request.headers) || {}; for (const k of Object.keys(h)) if (k.toLowerCase() === "user-agent") return String(h[k]); return ""; })();
@@ -14,21 +14,19 @@ function jdpure() {
   // 【一、开关与平台适配】
   // 脚本有三个可调开关：首页顶栏是否保留「特价」、是否加上「新品」、
   // 「我的」页是否保留钱包栏。默认值是特价保留、新品不要、钱包去掉。
-  // 开关来源有两层：先读模块参数（$argument，由模块的 compat_arguments 传进来），
-  // 再读用户在京东「设置 → 去广告设置」里保存的值（本地存储 JDPure_settings），
-  // 后者优先，这样在 App 里点开关就能覆盖模块参数，不用改模块。
+  // 开关只读模块参数：Surge / Loon 由 $argument 传进来，Egern 兼容模式
+  // 由 Egern.arguments 传进来（见下面），都是模块 compat_arguments 的值。
   // 同一份脚本要跑在 Surge / Loon / Quantumult X / Egern 上，各家的本地存储和
   // 参数格式不一样，所以这里先认平台（IS_LOON / IS_QX），再把存储读写（store）和
   // 本地应答（echo）封装成统一接口，后面的代码就不用管平台差异了。
   // $argument 可能是对象（Loon）、JSON 字符串、或「键=值&键=值」字符串（Surge），
   // 三种都解析；Egern 兼容模式改读 Egern.arguments（见下面）。值只认 1/0、true/false。
   // 占位符没被替换时（以 {{{ 开头）直接忽略、回退到默认值，参数没传进来也能正常跑。
-  // 1. 开关：Surge 参数 → 京东「设置 → 去广告设置」里保存的值（优先）
+  // 1. 开关：只读模块参数
   const args = { top_keep_tejia: 1, top_keep_new: 0, keep_wallet: 0 };
   const ARG_MAP = { "顶栏保留特价": "top_keep_tejia", "顶栏保留新品": "top_keep_new", top_keep_tejia: "top_keep_tejia", top_keep_new: "top_keep_new", "我的保留钱包": "keep_wallet", keep_wallet: "keep_wallet" };
   const IS_LOON = typeof $loon !== "undefined";
   const IS_QX = !IS_LOON && (typeof $task !== "undefined" || (typeof $prefs !== "undefined" && typeof $persistentStore === "undefined"));
-  const IS_EGERN = typeof Egern !== "undefined";
   const store = typeof $persistentStore !== "undefined" ? {
     read: (k) => $persistentStore.read(k),
     write: (v, k) => $persistentStore.write(v === "" || v == null ? null : String(v), k)
@@ -82,42 +80,20 @@ function jdpure() {
   }
   // Egern 兼容模式下 ctx 不存在、$argument 也不传，模块参数挂在
   // Egern.arguments 对象里（键名和模块参数一致，值是字符串）。
-  // 2026-12-11 诊断实测确认；有就覆盖默认值，App 里保存的值仍然最后覆盖。
+  // 2026-12-11 诊断实测确认；有就覆盖默认值。
   if (typeof Egern !== "undefined" && Egern && Egern.arguments && typeof Egern.arguments === "object") {
     for (const k of Object.keys(Egern.arguments)) applyArgVal(k, Egern.arguments[k]);
-  }
-  const SETTINGS_KEY = "JDPure_settings";
-  let saved = null;
-  try { const raw = readStore(SETTINGS_KEY); if (raw) saved = JSON.parse(raw); } catch (_) { saved = null; }
-  // 临时（v6 参数测试）：先不让保存值覆盖，只让模块参数决定开关，测参数通不通。
-  // 怀疑 Egern 里「恢复默认」没真删掉保存值（存储删除不可靠），一直盖着模块参数，
-  // 所以这里直接绕开；测完恢复设置页时去掉这一行即可。
-  saved = null;
-  if (saved && typeof saved === "object") for (const k of Object.keys(args)) if (k in saved) args[k] = Number(saved[k]) ? 1 : 0;
-
-  // 临时诊断（v6）：v5 实测参数在 Egern.arguments 里，脚本已改读它。
-  // 这次只打 arguments 和最终开关值，确认编辑参数后新值能进来。测完删掉这一段。
-  if (typeof $request !== "undefined" && $request && /functionId=basicConfig(?:&|$)/.test(String($request.url || "")) &&
-      typeof $notification !== "undefined" && $notification && typeof $notification.post === "function") {
-    try {
-      const argInfo = (typeof Egern !== "undefined" && Egern && Egern.arguments) ? JSON.stringify(Egern.arguments) : "-";
-      $notification.post("JD参数诊断v6", "", "arguments:" + argInfo + " args:" + JSON.stringify(args));
-    } catch (_) {}
   }
 
   // 【二、请求阶段（还没有响应时）】
   // 脚本挂在两种时机：请求发出前（http-request）和响应回来后（http-response）。
   // 判断方法很简单：没有 $response 就是请求阶段。
-  // 请求阶段只做两件事：
-  //   1. 打开本地设置页：京东「设置 → 去广告设置」跳到 pro.m.jd.com/jdpure/，
-  //      这个地址京东服务器上没有，由脚本直接返回设置页面（见文件末尾 settingsPage）。
-  //   2. 本地应答几个弹窗 / 角标 / 搜索推广接口：直接返回写好的空结果，不连京东服务器。
-  //      在 Surge / Egern 里这几个接口由模块的 Map Local 应答，这里是给没有
-  //      Map Local 的平台（如 Quantumult X）准备的同一份应答，内容完全一致。
-  // 其余请求一律放行。
-  // 2. 请求阶段：本地设置页；以及（QX 用）Surge 里由 Map Local 本地应答的几个接口
+  // 请求阶段只做一件事：本地应答几个弹窗 / 角标 / 搜索推广接口，
+  // 直接返回写好的空结果，不连京东服务器。在 Surge / Egern 里这几个接口
+  // 由模块的 Map Local 应答，这里是给没有 Map Local 的平台（如 Quantumult X）
+  // 准备的同一份应答，内容完全一致。其余请求一律放行。
+  // 2. 请求阶段：（QX 用）Surge 里由 Map Local 本地应答的几个接口
   if (typeof $response === "undefined") {
-    if (/^https?:\/\/pro\.m\.jd\.com\/jdpure\//.test(url)) return settingsPage();
     const lm = url.match(/[?&]functionId=([^&#]+)/);
     const lfid = lm ? lm[1] : "";
     const LOCAL = [
@@ -589,27 +565,11 @@ function jdpure() {
   }
 
   // 设置页：头像卡片里「我的生活 · 重要的人…」去掉
-  // myjdSetBusiness：设置页。原来在设置菜单最上面加「去广告设置」入口
-  // （跳到本地设置页 pro.m.jd.com/jdpure/settings）；v6 参数测试暂时不加这个入口，
-  // 设置页脚本入口也去掉了，先只靠模块参数控制开关。头像卡片里的
-  // 「我的生活 · 重要的人…」照常去掉。
+  // myjdSetBusiness：京东设置页数据。只删头像卡片里的 lifeInfo
+  // （「我的生活 · 重要的人…」那一行），其余设置项不动。
   function myjdSet(obj) {
     if (!Array.isArray(obj.floors)) return false;
     let ch = false;
-    const menu = obj.floors.find((f) => f && f.data && Array.isArray(f.data.nodes) && f.data.nodes.some((n) => n && n.functionId === "tongyong")) ||
-      obj.floors.find((f) => f && f.tnConfig && /setting_menu/.test(String(f.tnConfig.templateId || "")) && f.data && Array.isArray(f.data.nodes));
-    // 临时关闭设置入口注入（v6 参数测试），恢复时去掉 false &&
-    if (false && menu && !menu.data.nodes.some((n) => n && n.functionId === "jdpureSetting")) {
-      const ref = menu.data.nodes.find((n) => n && n.functionId === "tongyong") || menu.data.nodes[0] || {};
-      menu.data.nodes.unshift({
-        functionId: "jdpureSetting", icon: ref.icon || "", iconDark: ref.iconDark || ref.icon || "",
-        title: { color: (ref.title && ref.title.color) || "#2e2e2e", value: "去广告设置" },
-        subtitle: { color: (ref.subtitle && ref.subtitle.color) || "#848484", value: "模块开关" },
-        showRedDot: 0, redDotType: 0, updateRedDotTime: 0, jumpStyle: 1,
-        jumpInfo: { jumpType: 1, needLogin: 0, jumpUrl: "https://pro.m.jd.com/jdpure/settings" }
-      });
-      ch = true;
-    }
     for (const f of obj.floors) {
       const nodes = f && f.data && Array.isArray(f.data.nodes) ? f.data.nodes : [];
       for (const n of nodes) if (n && typeof n === "object" && "lifeInfo" in n) { delete n.lifeInfo; ch = true; }
@@ -795,90 +755,6 @@ function jdpure() {
     return true;
   }
 
-  // 【本地设置页】
-  // 京东「设置 → 去广告设置」打开 https://pro.m.jd.com/jdpure/settings，
-  // 这个地址京东服务器上没有，请求阶段由脚本直接返回一个设置页面（HTML），
-  // 不连京东服务器。页面上有三个开关，保存时 POST 到 /jdpure/save，
-  // 脚本把值写进本地存储 JDPure_settings 并回读校验；/jdpure/reset 删掉保存值，
-  // 回到模块参数。保存的值优先于模块参数（见第一节）。
-  // 保存同时走 URL 参数和请求体两条通道，是为了兼容不同平台读请求体的方式。
-  // ───────────────────────── 本地设置页 ─────────────────────────
-  // 京东「设置 → 去广告设置」打开 https://pro.m.jd.com/jdpure/settings：请求阶段直接返回页面，不连京东服务器；
-  // 保存 POST /jdpure/save 写进 Surge 本地存储 JDPure_settings，/jdpure/reset 删掉它，回到模块参数
-  function settingsPage() {
-    const ITEMS = [
-      { k: "top_keep_tejia", n: "首页顶栏保留「特价」", d: "关掉就没有特价页" },
-      { k: "top_keep_new", n: "首页顶栏保留「新品」" },
-      { k: "keep_wallet", n: "「我的」页保留钱包", d: "白条、金条、银行卡、钱包那一栏，京东和京东外卖都算" }
-    ];
-    const reply = (status, type, b) => echo(status, { "Content-Type": type, "Cache-Control": "no-store, no-cache, must-revalidate" }, b);
-    const readReqJson = () => {
-      if (!$request) return null;
-      let raw = typeof $request.body === "string" ? $request.body : "";
-      if (!raw && $request.bodyBytes) {
-        try {
-          const u8 = $request.bodyBytes instanceof Uint8Array ? $request.bodyBytes : new Uint8Array($request.bodyBytes);
-          if (typeof TextDecoder !== "undefined") raw = new TextDecoder("utf-8").decode(u8);
-          else { let s = ""; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); raw = decodeURIComponent(escape(s)); }
-        } catch (_) { raw = ""; }
-      }
-      if (!raw) return null;
-      try { const o = JSON.parse(raw); return o && typeof o === "object" ? o : null; } catch (_) { return null; }
-    };
-    if (/\/jdpure\/save(?:\?|$)/.test(url)) {
-      const inc = readReqJson() || {};
-      const qIdx = url.indexOf("?");
-      if (qIdx >= 0) {
-        for (const pair of url.slice(qIdx + 1).split("&")) {
-          const eq = pair.indexOf("=");
-          if (eq <= 0) continue;
-          let k = pair.slice(0, eq), v = pair.slice(eq + 1);
-          try { k = decodeURIComponent(k); v = decodeURIComponent(v); } catch (_) {}
-          if (k && v !== "") inc[k] = Number(v) ? 1 : 0;
-        }
-      }
-      const clean = {};
-      for (const it of ITEMS) if (it.k in inc) clean[it.k] = Number(inc[it.k]) ? 1 : 0;
-      if (!Object.keys(clean).length) return reply(400, "application/json", '{"ok":false}');
-      const payload = JSON.stringify(clean);
-      writeStore(payload, SETTINGS_KEY);
-      let ok = true;
-      if (store) {
-        try {
-          const check = JSON.parse(readStore(SETTINGS_KEY) || "null");
-          ok = !!check && ITEMS.every((it) => !(it.k in clean) || Number(check[it.k]) === clean[it.k]);
-        } catch (_) { ok = false; }
-      }
-      return reply(ok ? 200 : 400, "application/json", JSON.stringify({ ok, cur: clean }));
-    }
-    if (/\/jdpure\/reset(?:\?|$)/.test(url)) { writeStore(null, SETTINGS_KEY); return reply(200, "application/json", '{"ok":true}'); }
-    const data = JSON.stringify({ items: ITEMS, cur: args, saved: !!saved, qx: IS_QX, loon: IS_LOON, egern: IS_EGERN }).replace(/</g, "\\u003c");
-    const html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>去广告设置</title><style>' +
-      ':root{--bg:#f2f2f7;--card:#fff;--fg:#1c1c1e;--sub:#8e8e93;--line:#e5e5ea;--acc:#ff3b30}' +
-      '@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--line:#38383a}}' +
-      '*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,"PingFang SC",sans-serif;padding:12px 16px calc(96px + env(safe-area-inset-bottom))}' +
-      '.card{background:var(--card);border-radius:12px;overflow:hidden;margin-top:8px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}.row:first-child{border-top:0}' +
-      '.d{font-size:12px;color:var(--sub);margin-top:3px}.sw{position:relative;width:51px;height:31px;flex:none}.sw input{display:none}' +
-      '.sw i{position:absolute;inset:0;border-radius:31px;background:var(--line)}.sw i:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .15s}' +
-      '.sw input:checked+i{background:#34c759}.sw input:checked+i:after{transform:translateX(20px)}' +
-      '.bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}' +
-      '.bar button{flex:1;height:46px;border:0;border-radius:12px;font-size:16px;font-weight:600;white-space:nowrap}.save{background:var(--acc);color:#fff}.reset{background:var(--card);color:var(--fg)}' +
-      '.note{font-size:12px;color:var(--sub);margin:8px 4px}#toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;display:none}' +
-      '</style></head><body><div class="note" id="src"></div><div class="card" id="app"></div>' +
-      '<div class="note">其余去广告功能一直开着。保存后把京东划掉重新打开生效；这里的设置优先于 Surge / Loon / Egern 里的参数，点「恢复默认」回到模块或插件参数（Quantumult X 没有模块参数，回到默认）。</div>' +
-      '<div class="bar"><button class="reset" id="reset">恢复默认</button><button class="save" id="save">保存</button></div><div id="toast"></div>' +
-      '<script>var D=' + data + ';var V={};var CBS={};D.items.forEach(function(it){V[it.k]=D.cur[it.k]?1:0});' +
-      'var src=document.getElementById("src");src.textContent=D.saved?"当前用的是这里保存过的设置":(D.qx?"当前用的是默认设置":(D.loon?"当前用的是 Loon 插件参数":(D.egern?"当前用的是 Egern 模块参数":"当前用的是 Surge 模块参数")));' +
-      'var app=document.getElementById("app");D.items.forEach(function(it){var r=document.createElement("div");r.className="row";' +
-      'var t=document.createElement("div");t.textContent=it.n;if(it.d){var s=document.createElement("div");s.className="d";s.textContent=it.d;t.appendChild(s)}r.appendChild(t);' +
-      'var l=document.createElement("label");l.className="sw";var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!V[it.k];CBS[it.k]=cb;cb.onchange=function(){V[it.k]=cb.checked?1:0};' +
-      'l.appendChild(cb);l.appendChild(document.createElement("i"));r.appendChild(l);app.appendChild(r)});' +
-      'function toast(m){var t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},1600)}' +
-      'document.getElementById("save").onclick=function(){D.items.forEach(function(it){if(CBS[it.k])V[it.k]=CBS[it.k].checked?1:0});var qs=D.items.map(function(it){return encodeURIComponent(it.k)+"="+(V[it.k]?1:0)}).join("&")+"&_t="+Date.now();fetch("/jdpure/save?"+qs,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(V)}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){if(j.cur)D.items.forEach(function(it){if(it.k in j.cur){V[it.k]=j.cur[it.k]?1:0;if(CBS[it.k])CBS[it.k].checked=!!V[it.k]}});toast("已保存，重开京东生效");src.textContent="当前用的是这里保存过的设置"}else{toast("保存失败")}}).catch(function(){toast("保存失败：代理软件没接住请求")})};' +
-      'var armed=0;document.getElementById("reset").onclick=function(){var b=this;if(!armed){armed=1;b.textContent="再点一次确认";setTimeout(function(){armed=0;b.textContent="恢复默认"},2500);return}fetch("/jdpure/reset?_t="+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){toast("已恢复默认，重开京东生效");setTimeout(function(){location.replace("/jdpure/settings?_t="+Date.now())},700)}else{toast("恢复默认失败")}}).catch(function(){toast("恢复默认失败：代理软件没接住请求")})};' +
-      '</script></body></html>';
-    return reply(200, "text/html; charset=utf-8", html);
-  }
 }
 // 入口：跑主函数，任何意外都放行原响应，绝不卡住 App。
 try { jdpure(); } catch (_) { $done({}); }
