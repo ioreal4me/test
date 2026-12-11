@@ -1,17 +1,17 @@
 // JD-lite.js — 京东去广告精简版脚本（测试版）
 // 配套模块是同目录的 JD-lite.yaml。
 // 慢慢买比价不在这个脚本里，是模块里另外两个入口。
-// 只做这些事：
+// 做这些事：
 // 1. 去开屏广告；
 // 2. 去消息页、我的页下面的推荐信息流；
 // 3. 去首页右上角轮播和下拉二楼；
-// 4. 逛页只留「关注」分栏；
+// 4. 逛页留「关注」分栏，删关注以外的分栏；
 // 5. 去小红点、气泡和浮标。
 // 6. 搜索精简，「搜索发现」不动。
 // 不做：首页图标排和顶栏、购物车、订单物流、秒送外卖、活动页楼层精简。
 // 没有开关、没有设置页，装上就按上面范围生效。
 // 安全原则：出错就放行原响应，不让 App 卡住。
-// 没改动时原样放行，只有真的改了才返回新 body。
+// 没改动时原样放行，改了才返回新 body。
 function jdLite() {
 const url = ($request && $request.url) || "";
 if (typeof $response === "undefined") return $done({});
@@ -19,8 +19,8 @@ const body = $response && typeof $response.body === "string"? $response.body: ""
 if (body.length < 10) return $done({});
 if (url.includes("/mall/active/")) return h5Float();
 
-// 按 URL 里的 functionId 查表，只处理认识的接口。
-// uniformRecommend 只认无后缀的消息页抽屉。
+// 按 URL 里的 functionId 查表，处理认识的接口，不认识的放行。
+// uniformRecommend 认无后缀的消息页抽屉，带后缀的不处理。
 // queryMessages 带版本后缀，用正则兜底。
 // 响应不是 JSON 就直接放行。
 const m = url.match(/[?&]functionId=([^&#]+)/);
@@ -173,7 +173,8 @@ return ch;
 }
 
 // queryUpgradeMultiTab 是特价 / 新品页的顶部分栏配置。
-// 只删引导浮标 beckonLayerConfig，分栏本身不动。
+// 删引导浮标 beckonLayerConfig。
+// 分栏不动。
 function babelTabs(obj) {
 let ch = del(obj, ["beckonLayerConfig"]);
 const mt = obj.upgradeMultiTab;
@@ -183,7 +184,7 @@ return ch;
 
 // 新品页是 H5 页面。
 // 右下角「赢明星红包」浮标在页面内嵌数据里。
-// 只删浮标字段。
+// 删浮标字段。
 // 页面楼层不动。
 // 不注入样式。
 function h5Float() {
@@ -211,7 +212,9 @@ return $done({ body: body.slice(0, a) + json + (semi ? ";" : "") + body.slice(b)
 
 // ── 三、逛 ──
 
-// jdDiscoveryFloorWithList 只留「关注」分栏，并清它的红点。
+// jdDiscoveryFloorWithList 留「关注」分栏。
+// 删关注以外的分栏。
+// 清关注分栏的红点。
 // 底栏「逛」本身去不掉。
 function discovery(obj) {
 if (!Array.isArray(obj.indexBanner)) return false;
@@ -252,7 +255,9 @@ return ch;
 }
 
 // queryMessages 里「优惠」「互动」两个推广标签的红点清零。
-// 只清红点，标签和列表本身不动。
+// 清红点。
+// 标签不动。
+// 列表不动。
 function queryMessages(obj) {
 let ch = false;
 const isPromo = (x) => x && (/^(?:Promotion|Interact)$/.test(String(x.tabName)) ||
@@ -270,7 +275,7 @@ return ch;
 // ── 五、我的 ──
 // 下面推荐信息流和红点气泡。
 
-// personinfoBusiness 只做两件事。
+// personinfoBusiness 做这些事。
 // 1. 删下面的推荐信息流楼层。
 // 2. 清红点列表。
 // 3. 清标题栏气泡。
