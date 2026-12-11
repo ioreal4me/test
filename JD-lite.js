@@ -7,7 +7,8 @@
 // 3. 去首页右上角轮播；
 // 4. 逛页只留「关注」分栏；
 // 5. 去小红点和气泡（底栏角标、消息推广红点、我的页红点和工具气泡、
-// 逛页关注红点、商品页分享领福利气泡、引导气泡和悬浮挂件）；
+// 逛页关注红点、商品页分享领福利气泡、引导气泡、悬浮挂件，
+// 以及特价 / 新品页底部「下滑领取优惠券」这类浮标）；
 // 6. 搜索精简：首页搜索框轮播推广词、搜索页底部热榜、秒送搜索推荐榜单
 // 由模块本地应答和脚本清空，「搜索发现」不动。
 // 不做：首页图标和顶栏、购物车、订单物流、秒送外卖、H5 活动页等
@@ -36,6 +37,8 @@ welcomeHome,
 personinfoBusiness: personinfo,
 jdDiscoveryFloorWithList: discovery,
 hotSearchTerms,
+qryAppBabelFloors: babelFloors,
+queryUpgradeMultiTab: babelTabs,
 queryWechatDomainActivity_jsf: shareBubble
 };
 const handler = (Object.prototype.hasOwnProperty.call(H, fid) && H[fid]) ||
@@ -161,7 +164,7 @@ return ch;
 // welcomeHome 只删右上角轮播活动 promotionTabs，
 // 以及楼层里 topRotate 类型的轮播楼层。顶栏、图标、商品流都不动。
 function welcomeHome(obj) {
-let ch = del(obj, ["promotionTabs", "searchIcon"]);
+let ch = del(obj, ["promotionTabs", "searchIcon", "floatLayer"]);
 if (filt(obj, "floorList", (fl) =>!(fl && /^(?:topRotate|searchIcon)$/.test(String(fl.type || ""))))) ch = true;
 return ch;
 }
@@ -223,6 +226,26 @@ function hotSearchTerms(obj) {
 if (!Array.isArray(obj.data) || !obj.data.length) return false;
 obj.data = [];
 return true;
+}
+
+// qryAppBabelFloors 是特价 / 新品等活动页的楼层数据。只清悬浮层：
+// floatLayerList 列表、floatLayer 字段、template 为 floatLayer 的楼层，
+// 也就是页面底部「下滑领取优惠券」这类浮标。活动页楼层本身不动。
+function babelFloors(obj) {
+let ch = false;
+if (Array.isArray(obj.floatLayerList) && obj.floatLayerList.length) { obj.floatLayerList = []; ch = true; }
+if (del(obj, ["floatLayer"])) ch = true;
+if (filt(obj, "floorList", (f) => !(f && f.template === "floatLayer"))) ch = true;
+return ch;
+}
+
+// queryUpgradeMultiTab 是特价 / 新品页的顶部分栏配置。只删
+// beckonLayerConfig，也就是进页面后飘出来的引导浮标，分栏本身不动。
+function babelTabs(obj) {
+let ch = del(obj, ["beckonLayerConfig"]);
+const mt = obj.upgradeMultiTab;
+if (mt && mt.tabConfig && del(mt.tabConfig, ["beckonLayerConfig"])) ch = true;
+return ch;
 }
 
 function shareBubble(obj) {

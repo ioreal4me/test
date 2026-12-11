@@ -4,7 +4,7 @@
 # 只做这些事：去开屏；去消息页、我的页下面的推荐信息流；去首页右上角轮播；
 #       逛页只留「关注」分栏；去小红点和气泡（底栏角标、消息推广红点、
 #       我的页红点和工具气泡、逛页关注红点、商品页分享领福利气泡、
-#       引导气泡和悬浮挂件）；搜索精简（搜索框推广词、搜索页热榜、
+#       引导气泡、悬浮挂件、特价/新品页底部浮标）；搜索精简（搜索框推广词、搜索页热榜、
 #       秒送搜索推荐榜单）。没有开关、没有设置页。
 # 结构：规则（拦私有通道/QUIC/HTTPDNS/广告域名）→ 请求头改写（剥加密协商头）→
 #       本地应答（弹窗/角标接口直接回空）→ 脚本（按接口清理响应）→ MITM 主机名。
@@ -13,8 +13,8 @@
 #       上游 [Host] 把 *.jddebug.com 解析到 0.0.0.0，Egern 里下面的拦截规则
 #       按主机名直接拒绝，不需要先解析，所以省略 DNS 段。
 
-name: 京东去广告精简版v2
-description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播，逛页只留关注，去小红点和气泡，搜索精简。没有开关，装上生效。
+name: 京东去广告精简版v3
+description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播，逛页只留关注，去小红点、气泡和活动页浮标，搜索精简。没有开关，装上生效。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
 homepage: https://github.com/Hey-sayiwanna/Surge-Modules
@@ -260,14 +260,15 @@ map_locals:
 # basicConfig 基础配置、start 开屏、uniformRecommend 消息页抽屉、
 # queryMessages 消息红点、msgConfig 消息抽屉高度、welcomeHome 首页右上角轮播、
 # personinfoBusiness 我的页信息流和红点气泡、jdDiscoveryFloorWithList 逛页、
-# hotSearchTerms 搜索页热榜、queryWechatDomainActivity_jsf 商品页分享气泡。
+# hotSearchTerms 搜索页热榜、qryAppBabelFloors 和 queryUpgradeMultiTab
+# 特价/新品页浮标、queryWechatDomainActivity_jsf 商品页分享气泡。
 # uniformRecommend 只认无后缀的消息抽屉，首页 / 特价 / 购物车商品流不进脚本。
 # body_required 表示要读响应体；max_size 2MB，超了不进脚本；
 # timeout 8 秒，脚本超时就放行原响应，不卡 App。没有参数、没有 env。
 scriptings:
   - http_response:
       name: 京东去广告精简版-核心
-      match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|uniformRecommend|queryMessages\w*|msgConfig|welcomeHome|personinfoBusiness|jdDiscoveryFloorWithList|hotSearchTerms|queryWechatDomainActivity_jsf)(?:&|$)'
+      match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|uniformRecommend|queryMessages\w*|msgConfig|welcomeHome|personinfoBusiness|jdDiscoveryFloorWithList|hotSearchTerms|qryAppBabelFloors|queryUpgradeMultiTab|queryWechatDomainActivity_jsf)(?:&|$)'
       script_url: 'https://raw.githubusercontent.com/ioreal4me/test/main/JD-lite.js'
       body_required: true
       max_size: 2097152
