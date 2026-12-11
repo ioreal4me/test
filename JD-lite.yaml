@@ -1,7 +1,7 @@
 # JD-lite.yaml — 京东去广告精简版模块（测试版）
 # 来源：Hey-sayiwanna 的 JDPure 模块（Surge 版 v19）移植版的精简抽取，
 #       只保留下面范围，注释按精简版重写。配套脚本是同目录的 JD-lite.js。
-# 只做这些事：去开屏；去消息页、我的页下面的推荐信息流；去首页右上角轮播；
+# 只做这些事：去开屏；去消息页、我的页下面的推荐信息流；去首页右上角轮播和下拉二楼；
 #       逛页只留「关注」分栏；去小红点和气泡（底栏角标、消息推广红点、
 #       我的页红点和工具气泡、逛页关注红点、商品页分享领福利气泡、
 #       引导气泡、悬浮挂件、特价/新品页底部浮标）；搜索精简（搜索框推广词、搜索页热榜、
@@ -13,8 +13,8 @@
 #       上游 [Host] 把 *.jddebug.com 解析到 0.0.0.0，Egern 里下面的拦截规则
 #       按主机名直接拒绝，不需要先解析，所以省略 DNS 段。
 
-name: 京东去广告精简版v4
-description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播，逛页只留关注，去小红点、气泡和活动页浮标，搜索精简。没有开关，装上生效。
+name: 京东去广告精简版v5
+description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播和下拉二楼，逛页只留关注，去小红点、气泡和活动页浮标，搜索精简。没有开关，装上生效。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
 homepage: https://github.com/Hey-sayiwanna/Surge-Modules
@@ -259,7 +259,7 @@ map_locals:
 # 核心脚本处理京东 JSON 接口的响应，H5 脚本只去新品页浮标。
 # functionId 名单就是精简版范围：
 # basicConfig 基础配置、start 开屏、uniformRecommend 消息页抽屉、
-# queryMessages 消息红点、msgConfig 消息抽屉高度、welcomeHome 首页右上角轮播、
+# queryMessages 消息红点、msgConfig 消息抽屉高度、welcomeHome 首页轮播和二楼、
 # personinfoBusiness 我的页信息流和红点气泡、jdDiscoveryFloorWithList 逛页、
 # hotSearchTerms 搜索页热榜、qryAppBabelFloors 和 queryUpgradeMultiTab
 # 特价/新品页浮标、queryWechatDomainActivity_jsf 商品页分享气泡。

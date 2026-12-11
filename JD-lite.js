@@ -4,7 +4,7 @@
 // 只做这些事：
 // 1. 去开屏广告；
 // 2. 去消息页、我的页下面的推荐信息流；
-// 3. 去首页右上角轮播；
+// 3. 去首页右上角轮播和下拉二楼；
 // 4. 逛页只留「关注」分栏；
 // 5. 去小红点和气泡（底栏角标、消息推广红点、我的页红点和工具气泡、
 // 逛页关注红点、商品页分享领福利气泡、引导气泡、悬浮挂件，
@@ -165,7 +165,7 @@ return ch;
 // welcomeHome 只删右上角轮播活动 promotionTabs，
 // 以及楼层里 topRotate 类型的轮播楼层。顶栏、图标、商品流都不动。
 function welcomeHome(obj) {
-let ch = del(obj, ["promotionTabs", "searchIcon", "floatLayer"]);
+let ch = del(obj, ["promotionTabs", "searchIcon", "floatLayer", "pullDownFloor"]);
 if (filt(obj, "floorList", (fl) =>!(fl && /^(?:topRotate|searchIcon)$/.test(String(fl.type || ""))))) ch = true;
 return ch;
 }
