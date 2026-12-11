@@ -1,8 +1,4 @@
-# JD-lite.yaml — 京东去广告模块（测试版）
-# 去开屏，去消息和我的下面的信息流，去首页轮播和二楼。
-# 逛页留关注分栏，删关注以外的分栏。
-# 去小红点、气泡和浮标，搜索精简，慢慢买比价。
-# 上游作者：Hey-sayiwanna。
+# 上游作者：Hey-sayiwanna
 
 name: 京东去广告
 description: 净化京东app，内嵌慢慢买比价。
@@ -185,31 +181,31 @@ map_locals:
     headers:
       Content-Type: application/json
     body: '{"code":"0","subCode":"0","isShow":"0","msg":"success","result":{},"success":true}'
-  # 底栏图标上轮播的「待领取 7元」「国补」角标：回空列表
+  # 底栏图标上轮播的角标
   - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=cornerCarousel(?:&|$)'
     status_code: 200
     headers:
       Content-Type: application/json
     body: '{"code":"0","bizCode":"0","message":"success","data":{"cornerInfoList":[]}}'
-  # 底栏冒出的「直播红包雨」气泡：回空结果
+  # 底栏冒出的气泡
   - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=getBubbleInfo(?:&|$)'
     status_code: 200
     headers:
       Content-Type: application/json
     body: '{"code":"0","result":[]}'
-  # 首页搜索框里轮播的推广词，回空。
+  # 首页搜索框里轮播的推广词
   - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=searchBoxWord(?:&|$)'
     status_code: 200
     headers:
       Content-Type: application/json
     body: '{"code":"0","data":[],"list":[]}'
-  # 秒送搜索推荐榜单（color.jddj.com）：回空结果
+  # 秒送搜索推荐榜单
   - match: '^https?://color\.jddj\.com/client\.action\?(?:.*&)?functionId=search_recommendRanking(?:&|$)'
     status_code: 200
     headers:
       Content-Type: application/json
     body: '{"code":"0","result":[]}'
-  # 底栏「最高减15」4 字动效角标的配置文件：回空对象
+  # 底栏动效角标
   - match: '^https?://storage\.jd\.com/appcms/\d+homeLabel\w*\.json'
     status_code: 200
     headers:
@@ -219,7 +215,7 @@ map_locals:
 # ── 脚本 ──
 scriptings:
   - http_response:
-      name: 京东去广告精简版-核心
+      name: 京东去广告
       match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|uniformRecommend|queryMessages\w*|msgConfig|welcomeHome|personinfoBusiness|jdDiscoveryFloorWithList|hotSearchTerms|qryAppBabelFloors|queryUpgradeMultiTab|queryWechatDomainActivity_jsf)(?:&|$)'
       script_url: 'https://raw.githubusercontent.com/ioreal4me/test/main/JD-lite.js'
       body_required: true
@@ -227,13 +223,13 @@ scriptings:
       timeout: 8
   # H5 活动页脚本，删新品页右下角浮标。
   - http_response:
-      name: 京东去广告精简版-H5浮标
+      name: 京东去广告-H5浮标
       match: '^https?://(?:pro|h5static)\.m\.jd\.com/mall/active/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)/'
       script_url: 'https://raw.githubusercontent.com/ioreal4me/test/main/JD-lite.js'
       body_required: true
       max_size: 2097152
       timeout: 8
-  # 慢慢买比价：先抓一次 ck 存下来。
+  # 慢慢买比价
   - http_request:
       name: 京东比价-慢慢买ck抓取
       match: '^https://apapia-sqk-weblogic\.manmanbuy\.com/baoliao/center/menu$'
