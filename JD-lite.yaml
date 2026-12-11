@@ -1,0 +1,270 @@
+# JD-lite.yaml — 京东去广告精简版模块（测试版）
+# 来源：Hey-sayiwanna 的 JDPure 模块（Surge 版 v19）移植版的精简抽取，
+#       只保留下面范围，注释按精简版重写。配套脚本是同目录的 JD-lite.js。
+# 只做这些事：去开屏；去消息页、我的页下面的推荐信息流；去首页右上角轮播；
+#       逛页只留「关注」分栏；去小红点和气泡（底栏角标、消息推广红点、
+#       我的页红点和工具气泡、逛页关注红点、商品页分享领福利气泡、
+#       引导气泡和悬浮挂件）。没有开关、没有设置页。
+# 结构：规则（拦私有通道/QUIC/HTTPDNS/广告域名）→ 请求头改写（剥加密协商头）→
+#       本地应答（弹窗/角标接口直接回空）→ 脚本（按接口清理响应）→ MITM 主机名。
+# 移植说明：上游规则里的 extended-matching / pre-matching 是 Surge 匹配标志，
+#       Egern 的 domain / domain_suffix 本身按主机名匹配，效果一致，这里省略；
+#       上游 [Host] 把 *.jddebug.com 解析到 0.0.0.0，Egern 里下面的拦截规则
+#       按主机名直接拒绝，不需要先解析，所以省略 DNS 段。
+
+name: 京东去广告精简版v1
+description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播，逛页只留关注，去小红点和气泡。没有开关，装上生效。
+icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
+author: Hey-sayiwanna
+homepage: https://github.com/Hey-sayiwanna/Surge-Modules
+
+rules:
+  # ── 拦截京东私有加密通道（网络层）──
+  # 京东 16.2+ 有一条私有加密通道：App 和核心 API 网关之间开一条非 HTTPS 的长连接，
+  # 走它的请求绕过 MITM，脚本看不见也改不了。写法和上游一致：「域名 + 443 端口 +
+  # 不是 HTTPS 就拒绝」。正常 HTTPS 接口请求不会被拦；私有通道被断后 App 回退到
+  # 普通 HTTPS，脚本就能处理了。注意不能写成「协议是 tcp 就拒绝」——正常 HTTPS
+  # 连接底层也是 tcp，那样会把正常接口一起误杀（实测过，整个模块失效）。
+  # 范围只能是两个核心网关，绝不能扩大到整个 jd.com，否则误杀大量正常子域。
+  # api-ai.jd.com 不拦，搜索要用，而且它从不回退到普通 HTTPS，拦了搜索会坏。
+  # REJECT-NO-DROP 是立刻拒绝，App 马上回退，不用等超时。
+  - and:
+      match:
+        - domain:
+            match: api.m.jd.com          # 京东核心 API 网关（主接口都在这）
+        - dest_port:
+            match: "443"
+        - not:
+            match:
+              protocol:
+                match: https             # 不是 HTTPS 的才是私有通道，拒绝它
+      policy: REJECT-NO-DROP
+  - and:
+      match:
+        - domain:
+            match: beta-api.m.jd.com     # 京东核心 API 网关（beta 备用网关）
+        - dest_port:
+            match: "443"
+        - not:
+            match:
+              protocol:
+                match: https
+      policy: REJECT-NO-DROP
+
+  # ── 拦截 QUIC ──
+  # QUIC 是基于 UDP 的传输协议，代理软件没法 MITM 解密。京东相关域名禁掉 QUIC，
+  # 逼 App 回退到 TCP 的 HTTPS，请求才能被脚本和规则处理。只禁 QUIC，不影响 HTTPS。
+  - and:
+      match:
+        - domain_suffix:
+            match: jd.com                # 京东主域名（含所有子域）
+        - protocol:
+            match: quic
+      policy: REJECT-NO-DROP
+  - and:
+      match:
+        - domain_suffix:
+            match: jddj.com              # 京东到家 / 秒送域名
+        - protocol:
+            match: quic
+      policy: REJECT-NO-DROP
+  - and:
+      match:
+        - domain_suffix:
+            match: 360buyimg.com         # 京东图片 / 素材 CDN
+        - protocol:
+            match: quic
+      policy: REJECT-NO-DROP
+  - and:
+      match:
+        - domain_suffix:
+            match: 360buy.com            # 京东关联域名
+        - protocol:
+            match: quic
+      policy: REJECT-NO-DROP
+  - and:
+      match:
+        - domain_suffix:
+            match: 3.cn                  # 京东短域名（广告域名 ad.3.cn 也在下面）
+        - protocol:
+            match: quic
+      policy: REJECT-NO-DROP
+  - and:
+      match:
+        - domain_suffix:
+            match: jdcloud.com           # 京东云域名
+        - protocol:
+            match: quic
+      policy: REJECT-NO-DROP
+
+  # ── 拦截京东 HTTPDNS ──
+  # HTTPDNS 是京东自己的域名解析服务：App 直接问京东的服务器要 IP，绕过代理软件
+  # 的 DNS，广告域名就可能解析出真实 IP 直连、躲过规则。把 HTTPDNS 的域名和
+  # 服务器 IP 都拦掉，App 只能用代理软件的 DNS。脚本里也会在 basicConfig 把
+  # HTTPDNS 开关关掉，这里是网络层兜底。IP 规则带 no_resolve，表示按 IP 直接
+  # 匹配、不为了判断先去解析域名。
+  - domain:
+      match: dns.jd.com                  # 京东 HTTPDNS 服务域名
+      policy: REJECT-NO-DROP
+  - domain:
+      match: httpdns.jdcloud.com         # 京东云 HTTPDNS 服务域名
+      policy: REJECT-NO-DROP
+  - ip_cidr:
+      match: 101.124.19.122/32           # 京东 HTTPDNS 服务器 IP
+      policy: REJECT-NO-DROP
+      no_resolve: true
+  - ip_cidr:
+      match: 103.224.222.208/32          # 京东 HTTPDNS 服务器 IP
+      policy: REJECT-NO-DROP
+      no_resolve: true
+  - ip_cidr:
+      match: 106.39.206.21/32            # 京东 HTTPDNS 服务器 IP（106.39.206 段）
+      policy: REJECT-NO-DROP
+      no_resolve: true
+  - ip_cidr:
+      match: 106.39.206.25/32            # 京东 HTTPDNS 服务器 IP（106.39.206 段）
+      policy: REJECT-NO-DROP
+      no_resolve: true
+  - ip_cidr:
+      match: 106.39.206.70/32            # 京东 HTTPDNS 服务器 IP（106.39.206 段）
+      policy: REJECT-NO-DROP
+      no_resolve: true
+  - ip_cidr6:
+      match: "2402:db40:5100:1011::5/128"  # 京东 HTTPDNS 服务器 IPv6
+      policy: REJECT-NO-DROP
+      no_resolve: true
+  - url_regex:
+      match: '^https?://dns\.jd\.com/'   # HTTPDNS 的 HTTP 查询地址，再拦一层
+      policy: REJECT-NO-DROP
+
+  # ── 拦截纯广告 / 追踪 / 诊断域名 ──
+  # 下面十一个是京东的广告投放、曝光点击追踪和诊断探测域名，正常购物用不到，
+  # 全部秒断。开屏素材和广告投放也走这组域名，一并拦掉作兜底。
+  # 保留 kepler / du.jd.com / mapi.m.jd.com 不拦，确保外部优惠口令还能唤起京东。
+  - domain_suffix:
+      match: jddebug.com                 # 京东调试探测域名（随机子域）
+      policy: REJECT-NO-DROP
+  - domain_suffix:
+      match: jzt.jd.com                  # 京准通，京东广告投放平台
+      policy: REJECT-NO-DROP
+  - domain_suffix:
+      match: img-x.jd.com                # 广告图片 / 素材域名
+      policy: REJECT-NO-DROP
+  - domain_suffix:
+      match: c-nfa.jd.com                # 广告 / 商业追踪域名
+      policy: REJECT-NO-DROP
+  - domain_suffix:
+      match: cm.jd.com                   # 广告 / 营销追踪域名
+      policy: REJECT-NO-DROP
+  - domain_suffix:
+      match: ad.3.cn                     # 广告投放域名
+      policy: REJECT-NO-DROP
+  - domain_suffix:
+      match: bdsp.x.jd.com               # DSP 广告投放平台
+      policy: REJECT-NO-DROP
+  - domain_suffix:
+      match: bdsp-x.jd.com               # DSP 广告投放平台
+      policy: REJECT-NO-DROP
+  - domain_suffix:
+      match: dsp-x.jd.com                # DSP 广告投放平台
+      policy: REJECT-NO-DROP
+  - domain_suffix:
+      match: jd.c-ptsp.com.cn            # 广告追踪域名
+      policy: REJECT-NO-DROP
+  - domain_suffix:
+      match: janapi.jd.com               # 京东广告接口域名
+      policy: REJECT-NO-DROP
+
+# ── 请求头改写：剥掉加密协商头 ──
+# 京东 16.2+ 的网关会协商响应加密：App 带 j-e-c / j-e-h 等头，服务器就回密文，
+# 脚本读不懂、清理失效。删掉这几个头，服务器回退到明文 JSON。
+# available-dictionary 是字典压缩协商头，带上可能回 dcb 压缩包，同样删掉。
+# 大小写两种写法都删。覆盖主接口、beta 网关、api-ai 三个网关；
+# 前提是它们都在下面 MITM 名单里，解密后才能改请求头。
+header_rewrites:
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: j-e-c                        # 响应加密协商头
+      type: request
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: J-E-C                        # 同上，大写写法
+      type: request
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: j-e-h                        # 响应加密协商头
+      type: request
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: J-E-H                        # 同上，大写写法
+      type: request
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: available-dictionary         # 字典压缩协商头，删掉避免回 dcb 压缩包
+      type: request
+  - delete:
+      match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
+      name: Available-Dictionary         # 同上，首字母大写写法
+      type: request
+
+# ── 本地应答（Map Local）：只留弹窗 / 角标 / 气泡接口 ──
+# 匹配到的请求不连京东服务器，直接在本地返回写好的空结果，App 就不弹、不显示。
+# 返回的 JSON 形状要和真接口一致，不然 App 解析失败可能重试或报错。
+# 前提：这些域名都在下面 MITM 名单里，HTTPS 解密后才能本地应答。
+map_locals:
+  # 广告弹窗 / 引导气泡 / 秒送冷启动气泡 / 底栏视频角标等一串接口：
+  # queryPagePopWindow 页面弹窗、babelGetGuideTips 引导提示、getWidget 挂件、
+  # stationPullService 站点拉取、pendant 悬浮挂件、videoRedPacket 视频红包、
+  # hourOrder_entrance_bubble 秒送入口气泡、discoverCorner/bottomNavigationCorner
+  # 底栏角标。统一回 isShow=0 的空结果。
+  - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*)(?:&|$)'
+    status_code: 200
+    headers:
+      Content-Type: application/json
+    body: '{"code":"0","subCode":"0","isShow":"0","msg":"success","result":{},"success":true}'
+  # 底栏图标上轮播的「待领取 7元」「国补」角标：回空列表
+  - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=cornerCarousel(?:&|$)'
+    status_code: 200
+    headers:
+      Content-Type: application/json
+    body: '{"code":"0","bizCode":"0","message":"success","data":{"cornerInfoList":[]}}'
+  # 底栏冒出的「直播红包雨」气泡：回空结果
+  - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=getBubbleInfo(?:&|$)'
+    status_code: 200
+    headers:
+      Content-Type: application/json
+    body: '{"code":"0","result":[]}'
+  # 底栏「最高减15」4 字动效角标的配置文件：回空对象
+  - match: '^https?://storage\.jd\.com/appcms/\d+homeLabel\w*\.json'
+    status_code: 200
+    headers:
+      Content-Type: application/json
+    body: '{}'
+
+# ── 脚本 ──
+# 只有一个脚本入口，处理京东 JSON 接口的响应。functionId 名单就是精简版范围：
+# basicConfig 基础配置、start 开屏、uniformRecommend 消息页抽屉、
+# queryMessages 消息红点、msgConfig 消息抽屉高度、welcomeHome 首页右上角轮播、
+# personinfoBusiness 我的页信息流和红点气泡、jdDiscoveryFloorWithList 逛页、
+# queryWechatDomainActivity_jsf 商品页分享气泡。
+# uniformRecommend 只认无后缀的消息抽屉，首页 / 特价 / 购物车商品流不进脚本。
+# body_required 表示要读响应体；max_size 2MB，超了不进脚本；
+# timeout 8 秒，脚本超时就放行原响应，不卡 App。没有参数、没有 env。
+scriptings:
+  - http_response:
+      name: 京东去广告精简版-核心
+      match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|uniformRecommend|queryMessages\w*|msgConfig|welcomeHome|personinfoBusiness|jdDiscoveryFloorWithList|queryWechatDomainActivity_jsf)(?:&|$)'
+      script_url: 'https://raw.githubusercontent.com/ioreal4me/test/main/JD-lite.js'
+      body_required: true
+      max_size: 2097152
+      timeout: 8
+
+# ── MITM 主机名 ──
+# 上面请求头改写、本地应答、脚本都要先解密 HTTPS 才能生效，所以相关域名
+# 都要列在这里。精简版只有 API 网关和底栏角标配置的存储域名。
+mitm:
+  hostnames:
+    - api.m.jd.com                       # 京东核心 API 网关（主接口）
+    - beta-api.m.jd.com                  # 京东核心 API 网关（beta 备用）
+    - api-ai.jd.com                      # 京东 api-ai 网关（角标等接口）
+    - storage.jd.com                     # 京东存储（底栏角标配置）
