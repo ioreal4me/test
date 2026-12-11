@@ -4,6 +4,32 @@ icon: https://raw.githubusercontent.com/ioreal4me/Egern/main/icon/jd.png
 author: Hey-sayiwanna
 homepage: https://github.com/ioreal4me/Egern
 
+rules:
+  - domain_suffix:
+      match: jzt.jd.com
+      policy: REJECT
+  - domain_suffix:
+      match: img-x.jd.com
+      policy: REJECT
+  - domain_suffix:
+      match: cm.jd.com
+      policy: REJECT
+  - domain_suffix:
+      match: ad.3.cn
+      policy: REJECT
+  - domain_suffix:
+      match: bdsp.x.jd.com
+      policy: REJECT
+  - domain_suffix:
+      match: bdsp-x.jd.com
+      policy: REJECT
+  - domain_suffix:
+      match: dsp-x.jd.com
+      policy: REJECT
+  - domain_suffix:
+      match: janapi.jd.com
+      policy: REJECT
+
 header_rewrites:
   - delete:
       match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
