@@ -17,13 +17,13 @@
 #     map_locals body 是文本，这里省略了；它只是消息页图标对齐用的装饰图，
 #     加载不到最多图标位置略偏，不影响去广告。
 
-name: 京东去广告1
+name: 京东去广告v2
 description: 京东 / 京东外卖去广告与界面精简：去开屏、弹窗、首页图标、搜索热榜、推荐流广告、消息页推广、购物车推荐、秒送与外卖横幅等。三个开关（顶栏保留特价默认开、顶栏保留新品默认关、我的保留钱包默认关）可在模块参数或京东「设置 → 去广告设置」里改。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
 homepage: https://github.com/Hey-sayiwanna/Surge-Modules
 
-# 三个开关的默认值，脚本通过 argument 读到；京东「设置 → 去广告设置」里保存的值优先于这里
+# 三个开关的默认值，脚本通过 env 读到；京东「设置 → 去广告设置」里保存的值优先于这里
 compat_arguments:
   顶栏保留特价: "1"
   顶栏保留新品: "0"
@@ -360,10 +360,10 @@ map_locals:
 # 三个脚本入口共用同一份 JD.js，靠请求时机和 URL 区分：
 # 核心脚本处理京东 JSON 接口的响应；设置页脚本在请求阶段直接返回本地设置页面；
 # H5 脚本处理秒送购物页 / 新品页的 HTML 响应。
-# argument 把模块参数里的三个开关传给脚本（{{{...}}} 是占位符，Egern 解析模块时
-# 替换成 compat_arguments 的值）；京东「设置 → 去广告设置」里保存的值优先于它。
-# 就算 argument 没传到脚本，脚本也会用内置默认值（特价开、新品关、钱包关），
-# 再叠加 App 里保存的设置，不影响运行。
+# env 把模块参数里的三个开关传给脚本（{{{...}}} 是占位符，Egern 解析模块时
+# 替换成 compat_arguments 的值，脚本从 ctx.env 读）；京东「设置 → 去广告设置」
+# 里保存的值优先于它。Egern 原生 scripting 不传 Surge 的 argument，
+# 2026-12-11 实测 argument 方式改模块参数不生效，所以改走 env。
 scriptings:
   # 核心脚本（上游 JDPure-Core）：只认 URL 里带 functionId 的目标接口，
   # 京东主接口、api-ai、秒送的 color.jddj.com 都算；不带 functionId 的请求
@@ -386,7 +386,10 @@ scriptings:
       body_required: true
       max_size: 2097152
       timeout: 8
-      argument: "顶栏保留特价={{{顶栏保留特价}}}&顶栏保留新品={{{顶栏保留新品}}}&我的保留钱包={{{我的保留钱包}}}"
+      env:
+        顶栏保留特价: "{{{顶栏保留特价}}}"
+        顶栏保留新品: "{{{顶栏保留新品}}}"
+        我的保留钱包: "{{{我的保留钱包}}}"
   # 设置页脚本（上游 JDPure-Settings）：京东「设置 → 去广告设置」打开
   # pro.m.jd.com/jdpure/，请求阶段由脚本直接返回设置页面，不连京东服务器；
   # 保存和恢复默认也走这个入口（/jdpure/save、/jdpure/reset），写进本地存储。
@@ -398,7 +401,10 @@ scriptings:
       body_required: true
       max_size: 65536
       timeout: 10
-      argument: "顶栏保留特价={{{顶栏保留特价}}}&顶栏保留新品={{{顶栏保留新品}}}&我的保留钱包={{{我的保留钱包}}}"
+      env:
+        顶栏保留特价: "{{{顶栏保留特价}}}"
+        顶栏保留新品: "{{{顶栏保留新品}}}"
+        我的保留钱包: "{{{我的保留钱包}}}"
   # H5 活动页脚本（上游 JDPure-H5）：秒送「购物」页藏顶部两排图标，
   # 新品页只留商品流。两个活动页 id 分别对应购物页和新品页。
   - http_response:
@@ -408,7 +414,10 @@ scriptings:
       body_required: true
       max_size: 2097152
       timeout: 8
-      argument: "顶栏保留特价={{{顶栏保留特价}}}&顶栏保留新品={{{顶栏保留新品}}}&我的保留钱包={{{我的保留钱包}}}"
+      env:
+        顶栏保留特价: "{{{顶栏保留特价}}}"
+        顶栏保留新品: "{{{顶栏保留新品}}}"
+        我的保留钱包: "{{{我的保留钱包}}}"
 
 # ── MITM 主机名 ──
 # 上面请求头改写、本地应答、脚本都要先解密 HTTPS 才能生效，所以相关域名

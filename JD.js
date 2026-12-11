@@ -21,8 +21,8 @@ function jdpure() {
   // 参数格式不一样，所以这里先认平台（IS_LOON / IS_QX），再把存储读写（store）和
   // 本地应答（echo）封装成统一接口，后面的代码就不用管平台差异了。
   // $argument 可能是对象（Loon）、JSON 字符串、或「键=值&键=值」字符串（Surge），
-  // 三种都解析；值只认 1/0、true/false。占位符没被替换时（以 {{{ 开头）直接忽略、
-  // 回退到默认值，所以模块参数没传进来脚本也能正常跑。
+  // 三种都解析；Egern 原生 scripting 改走 ctx.env（见下面）。值只认 1/0、true/false。
+  // 占位符没被替换时（以 {{{ 开头）直接忽略、回退到默认值，参数没传进来也能正常跑。
   // 1. 开关：Surge 参数 → 京东「设置 → 去广告设置」里保存的值（优先）
   const args = { top_keep_tejia: 1, top_keep_new: 0, keep_wallet: 0 };
   const ARG_MAP = { "顶栏保留特价": "top_keep_tejia", "顶栏保留新品": "top_keep_new", top_keep_tejia: "top_keep_tejia", top_keep_new: "top_keep_new", "我的保留钱包": "keep_wallet", keep_wallet: "keep_wallet" };
@@ -79,6 +79,12 @@ function jdpure() {
         applyArgVal(k, v);
       }
     }
+  }
+  // Egern 原生 scripting 不传 $argument，模块参数改走 env（ctx.env）进来，
+  // 键名和模块参数一致；有就覆盖默认值，App 里保存的值仍然最后覆盖。
+  // 2026-12-11 实测：argument 方式改模块参数不生效，所以加这条 env 通道。
+  if (typeof ctx !== "undefined" && ctx && ctx.env && typeof ctx.env === "object") {
+    for (const k of Object.keys(ctx.env)) applyArgVal(k, ctx.env[k]);
   }
   const SETTINGS_KEY = "JDPure_settings";
   let saved = null;
