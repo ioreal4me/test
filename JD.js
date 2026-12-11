@@ -89,6 +89,10 @@ function jdpure() {
   const SETTINGS_KEY = "JDPure_settings";
   let saved = null;
   try { const raw = readStore(SETTINGS_KEY); if (raw) saved = JSON.parse(raw); } catch (_) { saved = null; }
+  // 临时（v3 参数测试）：先不让保存值覆盖，只让模块参数决定开关，测参数通不通。
+  // 怀疑 Egern 里「恢复默认」没真删掉保存值（存储删除不可靠），一直盖着模块参数，
+  // 所以这里直接绕开；测完恢复设置页时去掉这一行即可。
+  saved = null;
   if (saved && typeof saved === "object") for (const k of Object.keys(args)) if (k in saved) args[k] = Number(saved[k]) ? 1 : 0;
 
   // 【二、请求阶段（还没有响应时）】
@@ -574,16 +578,18 @@ function jdpure() {
     return ch;
   }
 
-  // 设置页：最上面加「去广告设置」入口；头像卡片里「我的生活 · 重要的人…」去掉
-  // myjdSetBusiness：设置页。在设置菜单最上面加一个「去广告设置」入口
-  // （跳到本地设置页 pro.m.jd.com/jdpure/settings），样式照抄旁边的「通用」项；
-  // 头像卡片里的「我的生活 · 重要的人…」去掉。
+  // 设置页：头像卡片里「我的生活 · 重要的人…」去掉
+  // myjdSetBusiness：设置页。原来在设置菜单最上面加「去广告设置」入口
+  // （跳到本地设置页 pro.m.jd.com/jdpure/settings）；v3 参数测试暂时不加这个入口，
+  // 设置页脚本入口也去掉了，先只靠模块参数控制开关。头像卡片里的
+  // 「我的生活 · 重要的人…」照常去掉。
   function myjdSet(obj) {
     if (!Array.isArray(obj.floors)) return false;
     let ch = false;
     const menu = obj.floors.find((f) => f && f.data && Array.isArray(f.data.nodes) && f.data.nodes.some((n) => n && n.functionId === "tongyong")) ||
       obj.floors.find((f) => f && f.tnConfig && /setting_menu/.test(String(f.tnConfig.templateId || "")) && f.data && Array.isArray(f.data.nodes));
-    if (menu && !menu.data.nodes.some((n) => n && n.functionId === "jdpureSetting")) {
+    // 临时关闭设置入口注入（v3 参数测试），恢复时去掉 false &&
+    if (false && menu && !menu.data.nodes.some((n) => n && n.functionId === "jdpureSetting")) {
       const ref = menu.data.nodes.find((n) => n && n.functionId === "tongyong") || menu.data.nodes[0] || {};
       menu.data.nodes.unshift({
         functionId: "jdpureSetting", icon: ref.icon || "", iconDark: ref.iconDark || ref.icon || "",

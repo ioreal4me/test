@@ -17,7 +17,7 @@
 #     map_locals body 是文本，这里省略了；它只是消息页图标对齐用的装饰图，
 #     加载不到最多图标位置略偏，不影响去广告。
 
-name: 京东去广告v2
+name: 京东去广告v3
 description: 京东 / 京东外卖去广告与界面精简：去开屏、弹窗、首页图标、搜索热榜、推荐流广告、消息页推广、购物车推荐、秒送与外卖横幅等。三个开关（顶栏保留特价默认开、顶栏保留新品默认关、我的保留钱包默认关）可在模块参数或京东「设置 → 去广告设置」里改。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
@@ -32,7 +32,7 @@ compat_arguments_desc: |
   1. 顶栏保留特价：1=首页顶栏保留「特价」（默认），0=去掉，就没有特价页
   2. 顶栏保留新品：1=首页顶栏加上「新品」，0=不要（默认）
   3. 我的保留钱包：1=京东和京东外卖「我的」页保留钱包栏（白条 / 金条 / 银行卡 / 钱包），0=去掉（默认）
-  「首页」「秒送」一直保留；也可以在京东「我的 → 设置 → 去广告设置」里改
+  「首页」「秒送」一直保留
 
 rules:
   # ── 拦截京东私有加密通道（网络层）──
@@ -357,13 +357,14 @@ map_locals:
   # map_locals body 是文本，这里省略；加载不到最多图标位置略偏，不影响去广告。
 
 # ── 脚本 ──
-# 三个脚本入口共用同一份 JD.js，靠请求时机和 URL 区分：
-# 核心脚本处理京东 JSON 接口的响应；设置页脚本在请求阶段直接返回本地设置页面；
-# H5 脚本处理秒送购物页 / 新品页的 HTML 响应。
+# 两个脚本入口共用同一份 JD.js，靠 URL 区分：
+# 核心脚本处理京东 JSON 接口的响应；H5 脚本处理秒送购物页 / 新品页的 HTML 响应。
+# 设置页入口暂时去掉（v3 参数测试）：先只靠模块参数控制三个开关，
+# 看编辑参数到底生不生效，测完再决定加不加回来。
 # env 把模块参数里的三个开关传给脚本（{{{...}}} 是占位符，Egern 解析模块时
-# 替换成 compat_arguments 的值，脚本从 ctx.env 读）；京东「设置 → 去广告设置」
-# 里保存的值优先于它。Egern 原生 scripting 不传 Surge 的 argument，
-# 2026-12-11 实测 argument 方式改模块参数不生效，所以改走 env。
+# 替换成 compat_arguments 的值，脚本从 ctx.env 读）。Egern 原生 scripting
+# 不传 Surge 的 argument，2026-12-11 实测 argument 方式改模块参数不生效，
+# 所以改走 env；脚本里保存值的覆盖也暂时绕开了，免得盖住参数。
 scriptings:
   # 核心脚本（上游 JDPure-Core）：只认 URL 里带 functionId 的目标接口，
   # 京东主接口、api-ai、秒送的 color.jddj.com 都算；不带 functionId 的请求
@@ -386,21 +387,6 @@ scriptings:
       body_required: true
       max_size: 2097152
       timeout: 8
-      env:
-        顶栏保留特价: "{{{顶栏保留特价}}}"
-        顶栏保留新品: "{{{顶栏保留新品}}}"
-        我的保留钱包: "{{{我的保留钱包}}}"
-  # 设置页脚本（上游 JDPure-Settings）：京东「设置 → 去广告设置」打开
-  # pro.m.jd.com/jdpure/，请求阶段由脚本直接返回设置页面，不连京东服务器；
-  # 保存和恢复默认也走这个入口（/jdpure/save、/jdpure/reset），写进本地存储。
-  # body_required 是为了读保存请求的请求体；max_size 64KB 足够。
-  - http_request:
-      name: 京东去广告-设置页
-      match: '^https?://pro\.m\.jd\.com/jdpure/'
-      script_url: 'https://raw.githubusercontent.com/ioreal4me/test/main/JD.js'
-      body_required: true
-      max_size: 65536
-      timeout: 10
       env:
         顶栏保留特价: "{{{顶栏保留特价}}}"
         顶栏保留新品: "{{{顶栏保留新品}}}"
