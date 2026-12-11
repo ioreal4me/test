@@ -7,8 +7,10 @@
 // 3. 去首页右上角轮播；
 // 4. 逛页只留「关注」分栏；
 // 5. 去小红点和气泡（底栏角标、消息推广红点、我的页红点和工具气泡、
-// 逛页关注红点、商品页分享领福利气泡、引导气泡和悬浮挂件）。
-// 不做：首页图标和顶栏、购物车、订单物流、秒送外卖、H5 活动页、搜索热榜等
+// 逛页关注红点、商品页分享领福利气泡、引导气泡和悬浮挂件）；
+// 6. 搜索精简：首页搜索框轮播推广词、搜索页底部热榜、秒送搜索推荐榜单
+// 由模块本地应答和脚本清空，「搜索发现」不动。
+// 不做：首页图标和顶栏、购物车、订单物流、秒送外卖、H5 活动页等
 // 全功能版的其余精简；没有开关、没有设置页，装上就按上面范围生效。
 // 安全原则：整个脚本包在 try 里，任何一步出错都直接放行原响应（$done({})），
 // 绝不让 App 卡住等超时；没改动时也原样放行，只有真的改了才返回新 body。
@@ -33,12 +35,14 @@ msgConfig,
 welcomeHome,
 personinfoBusiness: personinfo,
 jdDiscoveryFloorWithList: discovery,
+hotSearchTerms,
 queryWechatDomainActivity_jsf: shareBubble
 };
 const handler = (Object.prototype.hasOwnProperty.call(H, fid) && H[fid]) ||
 (/^queryMessages/.test(fid)? queryMessages: null);
 if (!handler) return $done({});
 if (fid === "queryWechatDomainActivity_jsf" &&!/bubbleTextContent/.test(body)) return $done({});
+if (fid === "hotSearchTerms" && !/"rankName"/.test(body)) return $done({});
 const c = body.charAt(0) === "{"? "{": body.trimStart().charAt(0);
 if (c!== "{") return $done({});
 let obj;
@@ -157,8 +161,8 @@ return ch;
 // welcomeHome 只删右上角轮播活动 promotionTabs，
 // 以及楼层里 topRotate 类型的轮播楼层。顶栏、图标、商品流都不动。
 function welcomeHome(obj) {
-let ch = del(obj, ["promotionTabs"]);
-if (filt(obj, "floorList", (fl) =>!(fl && String(fl.type || "") === "topRotate"))) ch = true;
+let ch = del(obj, ["promotionTabs", "searchIcon"]);
+if (filt(obj, "floorList", (fl) =>!(fl && /^(?:topRotate|searchIcon)$/.test(String(fl.type || ""))))) ch = true;
 return ch;
 }
 
@@ -213,6 +217,14 @@ return true;
 
 // queryWechatDomainActivity_jsf 是商品页右上角分享键上
 // 冒出来的「领福利」气泡，清空文字和红点，分享本身不受影响。
+// hotSearchTerms 是搜索页底部的热榜（京东热榜 / 今日热搜 / 数码极客…，
+// 京东和秒送的搜索页都是这个接口），整表清空；「搜索发现」不在这个接口里。
+function hotSearchTerms(obj) {
+if (!Array.isArray(obj.data) || !obj.data.length) return false;
+obj.data = [];
+return true;
+}
+
 function shareBubble(obj) {
 const d = obj.data;
 if (!d || typeof d!== "object" ||!d.bubbleTextContent) return false;

@@ -4,7 +4,8 @@
 # 只做这些事：去开屏；去消息页、我的页下面的推荐信息流；去首页右上角轮播；
 #       逛页只留「关注」分栏；去小红点和气泡（底栏角标、消息推广红点、
 #       我的页红点和工具气泡、逛页关注红点、商品页分享领福利气泡、
-#       引导气泡和悬浮挂件）。没有开关、没有设置页。
+#       引导气泡和悬浮挂件）；搜索精简（搜索框推广词、搜索页热榜、
+#       秒送搜索推荐榜单）。没有开关、没有设置页。
 # 结构：规则（拦私有通道/QUIC/HTTPDNS/广告域名）→ 请求头改写（剥加密协商头）→
 #       本地应答（弹窗/角标接口直接回空）→ 脚本（按接口清理响应）→ MITM 主机名。
 # 移植说明：上游规则里的 extended-matching / pre-matching 是 Surge 匹配标志，
@@ -12,8 +13,8 @@
 #       上游 [Host] 把 *.jddebug.com 解析到 0.0.0.0，Egern 里下面的拦截规则
 #       按主机名直接拒绝，不需要先解析，所以省略 DNS 段。
 
-name: 京东去广告精简版v1
-description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播，逛页只留关注，去小红点和气泡。没有开关，装上生效。
+name: 京东去广告精简版v2
+description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播，逛页只留关注，去小红点和气泡，搜索精简。没有开关，装上生效。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
 homepage: https://github.com/Hey-sayiwanna/Surge-Modules
@@ -207,7 +208,7 @@ header_rewrites:
       name: Available-Dictionary         # 同上，首字母大写写法
       type: request
 
-# ── 本地应答（Map Local）：只留弹窗 / 角标 / 气泡接口 ──
+# ── 本地应答（Map Local）：只留弹窗 / 角标 / 气泡 / 搜索推广接口 ──
 # 匹配到的请求不连京东服务器，直接在本地返回写好的空结果，App 就不弹、不显示。
 # 返回的 JSON 形状要和真接口一致，不然 App 解析失败可能重试或报错。
 # 前提：这些域名都在下面 MITM 名单里，HTTPS 解密后才能本地应答。
@@ -234,6 +235,19 @@ map_locals:
     headers:
       Content-Type: application/json
     body: '{"code":"0","result":[]}'
+  # 首页搜索框里轮播的推广词：回空。搜索页热榜不在这里拦（拦了搜索页会卡住），
+  # 由脚本的 hotSearchTerms 处理。
+  - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=searchBoxWord(?:&|$)'
+    status_code: 200
+    headers:
+      Content-Type: application/json
+    body: '{"code":"0","data":[],"list":[]}'
+  # 秒送搜索推荐榜单（color.jddj.com）：回空结果
+  - match: '^https?://color\.jddj\.com/client\.action\?(?:.*&)?functionId=search_recommendRanking(?:&|$)'
+    status_code: 200
+    headers:
+      Content-Type: application/json
+    body: '{"code":"0","result":[]}'
   # 底栏「最高减15」4 字动效角标的配置文件：回空对象
   - match: '^https?://storage\.jd\.com/appcms/\d+homeLabel\w*\.json'
     status_code: 200
@@ -246,14 +260,14 @@ map_locals:
 # basicConfig 基础配置、start 开屏、uniformRecommend 消息页抽屉、
 # queryMessages 消息红点、msgConfig 消息抽屉高度、welcomeHome 首页右上角轮播、
 # personinfoBusiness 我的页信息流和红点气泡、jdDiscoveryFloorWithList 逛页、
-# queryWechatDomainActivity_jsf 商品页分享气泡。
+# hotSearchTerms 搜索页热榜、queryWechatDomainActivity_jsf 商品页分享气泡。
 # uniformRecommend 只认无后缀的消息抽屉，首页 / 特价 / 购物车商品流不进脚本。
 # body_required 表示要读响应体；max_size 2MB，超了不进脚本；
 # timeout 8 秒，脚本超时就放行原响应，不卡 App。没有参数、没有 env。
 scriptings:
   - http_response:
       name: 京东去广告精简版-核心
-      match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|uniformRecommend|queryMessages\w*|msgConfig|welcomeHome|personinfoBusiness|jdDiscoveryFloorWithList|queryWechatDomainActivity_jsf)(?:&|$)'
+      match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|uniformRecommend|queryMessages\w*|msgConfig|welcomeHome|personinfoBusiness|jdDiscoveryFloorWithList|hotSearchTerms|queryWechatDomainActivity_jsf)(?:&|$)'
       script_url: 'https://raw.githubusercontent.com/ioreal4me/test/main/JD-lite.js'
       body_required: true
       max_size: 2097152
@@ -261,10 +275,11 @@ scriptings:
 
 # ── MITM 主机名 ──
 # 上面请求头改写、本地应答、脚本都要先解密 HTTPS 才能生效，所以相关域名
-# 都要列在这里。精简版只有 API 网关和底栏角标配置的存储域名。
+# 都要列在这里。精简版只有 API 网关、秒送搜索网关和底栏角标配置的存储域名。
 mitm:
   hostnames:
     - api.m.jd.com                       # 京东核心 API 网关（主接口）
     - beta-api.m.jd.com                  # 京东核心 API 网关（beta 备用）
     - api-ai.jd.com                      # 京东 api-ai 网关（角标等接口）
+    - color.jddj.com                     # 秒送网关（搜索推荐榜单本地应答）
     - storage.jd.com                     # 京东存储（底栏角标配置）
