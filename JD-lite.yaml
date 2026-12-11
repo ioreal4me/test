@@ -1,24 +1,15 @@
-# JD-lite.yaml — 京东去广告精简版模块（测试版）
-# 配套脚本是同目录的 JD-lite.js，比价脚本在 iTool 仓库。
+# JD-lite.yaml — 京东去广告模块（测试版）
 # 去开屏，去消息和我的下面的信息流，去首页轮播和二楼。
 # 逛页留关注分栏，删关注以外的分栏。
 # 去小红点、气泡和浮标，搜索精简，慢慢买比价。
-# 没有开关、没有设置页。
-# 结构：规则 → 请求头改写 → 本地应答 → 脚本 → MITM 主机名。
-# 规则和请求头改写是给脚本打底的。
-# 不拦私有通道、不剥加密头，脚本就读不到响应。
+# 上游作者：Hey-sayiwanna。
 
-name: 京东去广告精简版v14
-description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播和下拉二楼，逛页留关注分栏，删关注以外的分栏，去小红点、气泡和活动页浮标，搜索精简，含慢慢买比价。没有开关，装上生效。
+name: 京东去广告
+description: 净化京东app，内嵌慢慢买比价。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
-author: Hey-sayiwanna
-homepage: https://github.com/Hey-sayiwanna/Surge-Modules
 
 rules:
   # ── 私有加密通道 ──
-  # 两个核心网关的非 HTTPS 连接直接拒绝。
-  # App 回退到普通 HTTPS，脚本才能处理响应。
-  # 正常 HTTPS 不受影响，api-ai 不拦。
   - and:
       match:
         - domain:
@@ -43,8 +34,6 @@ rules:
       policy: REJECT-NO-DROP
 
   # ── QUIC ──
-  # 京东、京东到家、图片 CDN、京东云域名禁 QUIC。
-  # 禁掉 QUIC 后回退到 HTTPS，才能解密处理。
   - and:
       match:
         - domain_suffix:
@@ -89,9 +78,6 @@ rules:
       policy: REJECT-NO-DROP
 
   # ── HTTPDNS ──
-  # 拦掉京东自己的域名解析，广告域名才不会绕过规则直连。
-  # 脚本里关 basicConfig 的 HTTPDNS 开关。
-  # 这里的规则是网络层兜底。
   - domain:
       match: dns.jd.com                  # 京东 HTTPDNS 服务域名
       policy: REJECT-NO-DROP
@@ -127,8 +113,6 @@ rules:
       policy: REJECT-NO-DROP
 
   # ── 广告 / 追踪域名 ──
-  # 正常购物用不到，全部拒绝。
-  # 开屏素材走这组域名。
   - domain_suffix:
       match: jddebug.com                 # 京东调试探测域名（随机子域）
       policy: REJECT-NO-DROP
@@ -164,8 +148,6 @@ rules:
       policy: REJECT-NO-DROP
 
 # ── 请求头改写 ──
-# 删加密和字典压缩协商头，服务器才回明文，脚本才能清理。
-# 大小写两种写法都删，覆盖三个 API 网关。
 header_rewrites:
   - delete:
       match: '^https?://(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)/'
@@ -193,7 +175,6 @@ header_rewrites:
       type: request
 
 # ── 本地应答 ──
-# 弹窗、角标、气泡、搜索推广接口直接在本地回空，不连服务器。
 map_locals:
   # 弹窗接口回空。
   # 引导气泡接口回空。
@@ -217,7 +198,6 @@ map_locals:
       Content-Type: application/json
     body: '{"code":"0","result":[]}'
   # 首页搜索框里轮播的推广词，回空。
-  # 搜索页热榜由脚本处理，不在这里拦。
   - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=searchBoxWord(?:&|$)'
     status_code: 200
     headers:
@@ -237,11 +217,6 @@ map_locals:
     body: '{}'
 
 # ── 脚本 ──
-# 核心脚本处理京东 JSON 接口的响应。
-# H5 脚本删新品页浮标。
-# functionId 名单就是精简版范围。
-# uniformRecommend 认无后缀的消息抽屉，带后缀的不处理。
-# 超时 8 秒就放行原响应，不卡 App。
 scriptings:
   - http_response:
       name: 京东去广告精简版-核心
@@ -251,7 +226,6 @@ scriptings:
       max_size: 2097152
       timeout: 8
   # H5 活动页脚本，删新品页右下角浮标。
-  # 两个活动页 id 分别是秒送购物页和新品页。
   - http_response:
       name: 京东去广告精简版-H5浮标
       match: '^https?://(?:pro|h5static)\.m\.jd\.com/mall/active/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)/'
@@ -260,7 +234,6 @@ scriptings:
       max_size: 2097152
       timeout: 8
   # 慢慢买比价：先抓一次 ck 存下来。
-  # 打开京东商品历史价格页时，用这个 ck 查历史价格。
   - http_request:
       name: 京东比价-慢慢买ck抓取
       match: '^https://apapia-sqk-weblogic\.manmanbuy\.com/baoliao/center/menu$'
@@ -274,11 +247,6 @@ scriptings:
       timeout: 30
 
 # ── MITM 主机名 ──
-# API 网关域名列在这里。
-# 秒送搜索网关列在这里。
-# H5 活动页域名列在这里。
-# 存储域名列在这里。
-# 比价域名列在这里。
 mitm:
   hostnames:
     - api.m.jd.com                       # 京东核心 API 网关（主接口）

@@ -1,15 +1,10 @@
-// JD-lite.js — 京东去广告精简版脚本（测试版）
-// 配套模块是同目录的 JD-lite.yaml。
-// 慢慢买比价不在这个脚本里，是模块里另外两个入口。
+// JD-lite.js — 京东去广告脚本（测试版）
 // 1. 去开屏广告；
 // 2. 去消息页、我的页下面的推荐信息流；
 // 3. 去首页右上角轮播和下拉二楼；
 // 4. 逛页留「关注」分栏，删关注以外的分栏；
 // 5. 去小红点、气泡和浮标。
 // 6. 搜索精简。
-// 没有开关、没有设置页，装上就按上面范围生效。
-// 安全原则：出错就放行原响应，不让 App 卡住。
-// 没改动时原样放行，改了才返回新 body。
 function jdLite() {
 const url = ($request && $request.url) || "";
 if (typeof $response === "undefined") return $done({});
@@ -134,8 +129,7 @@ obj.data = [];
 return true;
 }
 
-// 删除：floatLayerList、floatLayer 字段、template 为 floatLayer 的楼层。
-// 页面底部「下滑领取优惠券」浮标就是这些字段。
+// 去掉特价页和新品页底部浮标。
 function babelFloors(obj) {
 let ch = false;
 for (const o of [obj, obj.data]) {
@@ -147,7 +141,7 @@ if (filt(o, "floorList", (f) => !(f && f.template === "floatLayer"))) ch = true;
 return ch;
 }
 
-// 删除：引导浮标 beckonLayerConfig。
+// 去掉特价页和新品页引导浮标。
 function babelTabs(obj) {
 let ch = del(obj, ["beckonLayerConfig"]);
 const mt = obj.upgradeMultiTab;
@@ -155,9 +149,7 @@ if (mt && mt.tabConfig && del(mt.tabConfig, ["beckonLayerConfig"])) ch = true;
 return ch;
 }
 
-// 新品页是 H5 页面。
-// 右下角「赢明星红包」浮标在页面内嵌数据里。
-// 删除：浮标字段。
+// 去掉新品页右下角「赢明星红包」浮标。
 function h5Float() {
 const mark = "window.__react_data__ = ";
 const st = body.indexOf(mark);
@@ -183,10 +175,7 @@ return $done({ body: body.slice(0, a) + json + (semi ? ";" : "") + body.slice(b)
 
 // ── 逛 ──
 
-// 留「关注」分栏。
-// 删关注以外的分栏。
-// 清关注分栏的红点。
-// 底栏「逛」本身去不掉。
+// 逛页留「关注」分栏，删关注以外的分栏，清关注分栏的红点。
 function discovery(obj) {
 if (!Array.isArray(obj.indexBanner)) return false;
 const kept = obj.indexBanner.filter((b) => b && String(b.title || "").trim() === "关注");
@@ -199,8 +188,7 @@ return true;
 // ── 消息 ──
 // 底部推荐抽屉和推广标签红点。
 
-// 认出来就把商品列表和分类标签全清空。
-// 消息中心直接回空结果。
+// 清空消息页底部推荐抽屉。
 function recommend(obj) {
 if (/[?&]appid=MessageCenter(?:&|$)/i.test(url)) {
 for (const k of Object.keys(obj)) delete obj[k];
@@ -214,8 +202,7 @@ obj.wareInfoList = []; obj.tabs = []; obj.hasNext = false; delete obj.interactiv
 return true;
 }
 
-// 消息抽屉吸底和露出高度在这里改。
-// 改成不吸底、高度 0，抽屉就藏起来了。
+// 藏起消息页底部推荐抽屉。
 function msgConfig(obj) {
 const ab = obj.abtestResultMap;
 let ch = false;
@@ -224,7 +211,7 @@ if (ab && ab.feedHeightTest && ab.feedHeightTest.result && ab.feedHeightTest.res
 return ch;
 }
 
-// queryMessages 里「优惠」「互动」两个推广标签的红点清零。
+// 清掉「优惠」「互动」两个推广标签的红点。
 function queryMessages(obj) {
 let ch = false;
 const isPromo = (x) => x && (/^(?:Promotion|Interact)$/.test(String(x.tabName)) ||
@@ -242,8 +229,7 @@ return ch;
 // ── 我的 ──
 // 下面推荐信息流和红点气泡。
 
-// 删除：下面的推荐信息流楼层、设置图标上的「工具」气泡。
-// 清除：红点列表、标题栏气泡、常见提示、弹窗列表。
+// 去掉我的页下面的推荐信息流、红点、气泡、弹窗和设置图标上的「工具」气泡。
 function personinfo(obj) {
 const DROP = new Set(["recommendfloor", "recommendFloor", "recommendFloorTN"]);
 const POP = ["titleBarIconBubble", "titleBarIconBubbleHeadGp"];
@@ -278,7 +264,7 @@ return ch;
 
 // ── 商品页 ──
 
-// 清除：气泡文字、红点。
+// 去掉商品页分享键上的「领福利」气泡。
 function shareBubble(obj) {
 const d = obj.data;
 if (!d || typeof d!== "object" ||!d.bubbleTextContent) return false;
