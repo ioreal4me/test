@@ -7,7 +7,7 @@
 # 规则和请求头改写是给脚本打底的。
 # 不拦私有通道、不剥加密头，脚本就读不到响应。
 
-name: 京东去广告精简版v10
+name: 京东去广告精简版v11
 description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播和下拉二楼，逛页只留关注，去小红点、气泡和活动页浮标，搜索精简，含慢慢买比价。没有开关，装上生效。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
@@ -42,7 +42,8 @@ rules:
       policy: REJECT-NO-DROP
 
   # ── QUIC ──
-  # 京东相关域名禁 QUIC，回退到 HTTPS 才能解密处理。
+  # 京东、京东到家、图片 CDN、京东云域名禁 QUIC。
+  # 禁掉 QUIC 后回退到 HTTPS，才能解密处理。
   - and:
       match:
         - domain_suffix:
@@ -88,7 +89,8 @@ rules:
 
   # ── HTTPDNS ──
   # 拦掉京东自己的域名解析，广告域名才不会绕过规则直连。
-  # 脚本里也会关 basicConfig 的 HTTPDNS 开关，这里是兜底。
+  # 脚本里关 basicConfig 的 HTTPDNS 开关。
+  # 这里的规则是网络层兜底。
   - domain:
       match: dns.jd.com                  # 京东 HTTPDNS 服务域名
       policy: REJECT-NO-DROP
@@ -124,7 +126,8 @@ rules:
       policy: REJECT-NO-DROP
 
   # ── 广告 / 追踪域名 ──
-  # 正常购物用不到，全部拒绝，开屏素材也走这组域名。
+  # 正常购物用不到，全部拒绝。
+  # 开屏素材走这组域名。
   - domain_suffix:
       match: jddebug.com                 # 京东调试探测域名（随机子域）
       policy: REJECT-NO-DROP
@@ -191,7 +194,10 @@ header_rewrites:
 # ── 本地应答 ──
 # 弹窗、角标、气泡、搜索推广接口直接在本地回空，不连服务器。
 map_locals:
-  # 弹窗、引导气泡、悬浮挂件、底栏角标等接口，统一回空。
+  # 弹窗接口回空。
+  # 引导气泡接口回空。
+  # 悬浮挂件接口回空。
+  # 底栏角标接口回空。
   - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*)(?:&|$)'
     status_code: 200
     headers:
@@ -266,7 +272,11 @@ scriptings:
       timeout: 30
 
 # ── MITM 主机名 ──
-# 相关域名都要列在这里，解密后才能生效。
+# API 网关域名列在这里。
+# 秒送搜索网关列在这里。
+# H5 活动页域名列在这里。
+# 存储域名列在这里。
+# 比价域名列在这里。
 mitm:
   hostnames:
     - api.m.jd.com                       # 京东核心 API 网关（主接口）
