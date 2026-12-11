@@ -1,15 +1,13 @@
 # JD-lite.yaml — 京东去广告精简版模块（测试版）
 # 配套脚本是同目录的 JD-lite.js，比价脚本在 iTool 仓库。
-# 只做这些事：去开屏；去消息页、我的页下面的推荐信息流；去首页右上角轮播和下拉二楼；
-#       逛页只留「关注」分栏；去小红点和气泡（底栏角标、消息推广红点、
-#       我的页红点和工具气泡、逛页关注红点、商品页分享领福利气泡、
-#       引导气泡、悬浮挂件、特价/新品页底部浮标）；搜索精简（搜索框推广词、搜索页热榜、
-#       秒送搜索推荐榜单）；慢慢买比价（历史价格）。没有开关、没有设置页。
+# 只做这些事：去开屏，去消息和我的下面的信息流，去首页轮播和二楼。
+# 逛页只留关注，去小红点、气泡和浮标，搜索精简，慢慢买比价。
+# 没有开关、没有设置页。
 # 结构：规则 → 请求头改写 → 本地应答 → 脚本 → MITM 主机名。
-# 规则和请求头改写是给脚本打底的：不拦私有通道、不剥加密头，
-# 开屏和信息流这些响应脚本就读不到。
+# 规则和请求头改写是给脚本打底的。
+# 不拦私有通道、不剥加密头，脚本就读不到响应。
 
-name: 京东去广告精简版v9
+name: 京东去广告精简版v10
 description: 京东去广告精简版：去开屏、消息和我的下面的推荐信息流、首页右上角轮播和下拉二楼，逛页只留关注，去小红点、气泡和活动页浮标，搜索精简，含慢慢买比价。没有开关，装上生效。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
@@ -17,9 +15,9 @@ homepage: https://github.com/Hey-sayiwanna/Surge-Modules
 
 rules:
   # ── 私有加密通道 ──
-  # 两个核心网关的非 HTTPS 连接直接拒绝，App 回退到普通 HTTPS，
-  # 脚本才能处理开屏、信息流这些响应。正常 HTTPS 不受影响；
-  # api-ai 不拦，搜索要用。
+  # 两个核心网关的非 HTTPS 连接直接拒绝。
+  # App 回退到普通 HTTPS，脚本才能处理响应。
+  # 正常 HTTPS 不受影响，api-ai 不拦。
   - and:
       match:
         - domain:
@@ -193,11 +191,7 @@ header_rewrites:
 # ── 本地应答 ──
 # 弹窗、角标、气泡、搜索推广接口直接在本地回空，不连服务器。
 map_locals:
-  # 广告弹窗 / 引导气泡 / 秒送冷启动气泡 / 底栏视频角标等一串接口：
-  # queryPagePopWindow 页面弹窗、babelGetGuideTips 引导提示、getWidget 挂件、
-  # stationPullService 站点拉取、pendant 悬浮挂件、videoRedPacket 视频红包、
-  # hourOrder_entrance_bubble 秒送入口气泡、discoverCorner/bottomNavigationCorner
-  # 底栏角标。统一回 isShow=0 的空结果。
+  # 弹窗、引导气泡、悬浮挂件、底栏角标等接口，统一回空。
   - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*)(?:&|$)'
     status_code: 200
     headers:
@@ -215,8 +209,8 @@ map_locals:
     headers:
       Content-Type: application/json
     body: '{"code":"0","result":[]}'
-  # 首页搜索框里轮播的推广词：回空。搜索页热榜不在这里拦（拦了搜索页会卡住），
-  # 由脚本的 hotSearchTerms 处理。
+  # 首页搜索框里轮播的推广词，回空。
+  # 搜索页热榜由脚本处理，不在这里拦。
   - match: '^https?://(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)/client\.action\?(?:.*&)?functionId=searchBoxWord(?:&|$)'
     status_code: 200
     headers:
@@ -237,15 +231,9 @@ map_locals:
 
 # ── 脚本 ──
 # 核心脚本处理京东 JSON 接口的响应，H5 脚本只去新品页浮标。
-# functionId 名单就是精简版范围：
-# basicConfig 基础配置、start 开屏、uniformRecommend 消息页抽屉、
-# queryMessages 消息红点、msgConfig 消息抽屉高度、welcomeHome 首页轮播和二楼、
-# personinfoBusiness 我的页信息流和红点气泡、jdDiscoveryFloorWithList 逛页、
-# hotSearchTerms 搜索页热榜、qryAppBabelFloors 和 queryUpgradeMultiTab
-# 特价/新品页浮标、queryWechatDomainActivity_jsf 商品页分享气泡。
-# uniformRecommend 只认无后缀的消息抽屉，首页 / 特价 / 购物车商品流不进脚本。
-# body_required 表示要读响应体；max_size 2MB，超了不进脚本；
-# timeout 8 秒，脚本超时就放行原响应，不卡 App。没有参数、没有 env。
+# functionId 名单就是精简版范围。
+# uniformRecommend 只认无后缀的消息抽屉。
+# 超时 8 秒就放行原响应，不卡 App。
 scriptings:
   - http_response:
       name: 京东去广告精简版-核心
@@ -254,8 +242,8 @@ scriptings:
       body_required: true
       max_size: 2097152
       timeout: 8
-  # H5 活动页脚本：新品页是 H5 页面，右下角「赢明星红包」浮标在页面内嵌
-  # 数据里，只去浮标，页面楼层不动。两个活动页 id 分别是秒送购物页和新品页。
+  # H5 活动页脚本，只去新品页右下角浮标。
+  # 两个活动页 id 分别是秒送购物页和新品页。
   - http_response:
       name: 京东去广告精简版-H5浮标
       match: '^https?://(?:pro|h5static)\.m\.jd\.com/mall/active/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)/'
@@ -263,8 +251,8 @@ scriptings:
       body_required: true
       max_size: 2097152
       timeout: 8
-  # 慢慢买比价：先在慢慢买 App 里抓一次 ck 存下来，之后打开京东商品页的
-  # 历史价格页时，用这个 ck 查慢慢买的历史价格并显示。两个脚本在 iTool 仓库。
+  # 慢慢买比价：先抓一次 ck 存下来。
+  # 打开京东商品历史价格页时，用这个 ck 查历史价格。
   - http_request:
       name: 京东比价-慢慢买ck抓取
       match: '^https://apapia-sqk-weblogic\.manmanbuy\.com/baoliao/center/menu$'
@@ -278,8 +266,7 @@ scriptings:
       timeout: 30
 
 # ── MITM 主机名 ──
-# 上面请求头改写、本地应答、脚本都要先解密 HTTPS 才能生效，所以相关域名
-# 都要列在这里。API 网关、秒送搜索网关、H5 活动页、存储和比价域名。
+# 相关域名都要列在这里，解密后才能生效。
 mitm:
   hostnames:
     - api.m.jd.com                       # 京东核心 API 网关（主接口）
