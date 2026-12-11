@@ -17,7 +17,7 @@
 #     map_locals body 是文本，这里省略了；它只是消息页图标对齐用的装饰图，
 #     加载不到最多图标位置略偏，不影响去广告。
 
-name: 京东去广告
+name: 京东去广告1
 description: 京东 / 京东外卖去广告与界面精简：去开屏、弹窗、首页图标、搜索热榜、推荐流广告、消息页推广、购物车推荐、秒送与外卖横幅等。三个开关（顶栏保留特价默认开、顶栏保留新品默认关、我的保留钱包默认关）可在模块参数或京东「设置 → 去广告设置」里改。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
 author: Hey-sayiwanna
