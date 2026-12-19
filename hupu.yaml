@@ -1,4 +1,4 @@
-name: 虎扑v2
+name: 虎扑v3
 description: 过滤虎扑广告
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/hupu.png
 
@@ -25,7 +25,7 @@ body_rewrites:
       filter: '.ad_code = -41 | .ads = [] | if has("interval") then .interval = 0 else . end'
   - response_jq:
       match: '(?i)^https://games\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/bplapi/user/v1/more'
-      filter: '.result.inviteInfo = null | .result.vipInfo = null | .result.redVipInfo = null'
+      filter: 'del(.result.inviteInfo) | .result.vipInfo.textInfo = "会员卡测试A" | .result.redVipInfo.textInfo = "会员卡测试B"'
   - response_jq:
       match: '(?i)^https://games\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/buffer/hotList'
       filter: '.result.topBanner = []'
