@@ -211,6 +211,11 @@ export default async function (ctx) {
     headers.delete("content-security-policy-report-only");
     headers.delete("content-length");
     headers.delete("content-encoding");
+    // 注入后的页面不让浏览器缓存，避免下次打开直接用缓存的未注入页面，广告又回来。
+    headers.delete("etag");
+    headers.delete("last-modified");
+    headers.delete("expires");
+    headers.set("cache-control", "no-store");
   } catch (e) {
     // 响应头删不掉时仍返回注入后的 body，页面能打开，只是注入可能被 CSP 拦住。
   }
