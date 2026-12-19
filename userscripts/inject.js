@@ -153,14 +153,14 @@ export default async function (ctx) {
   if (ctx.response.status !== 200) { note("状态码 " + ctx.response.status + "，未注入"); return; }
 
   const contentType = (ctx.response.headers.get("content-type") || "").toLowerCase();
-  if (!contentType.includes("text/html")) { note("非 HTML：" + contentType); return; }
+  if (!contentType.includes("text/html")) return;
   // 非 UTF-8 页面转码后会乱码，这类页面直接放行不注入。
   const charset = contentType.match(/charset=([\w-]+)/);
   if (charset && charset[1] !== "utf-8" && charset[1] !== "utf8") { note("非 UTF-8：" + charset[1]); return; }
 
   // 只处理浏览器导航的文档响应，接口返回的 HTML 片段不注入。
   const dest = (ctx.request.headers.get("sec-fetch-dest") || "").toLowerCase();
-  if (dest && dest !== "document" && dest !== "iframe") { note("非文档请求：" + dest); return; }
+  if (dest && dest !== "document" && dest !== "iframe") return;
 
   let html = await ctx.response.text();
   // 响应体已经读出来了，后面无论注入成功与否都要把 body 返回去，不能直接透传。
@@ -173,7 +173,19 @@ export default async function (ctx) {
   if (!loaded) { note("原脚本无可用副本，未注入"); return { body: html }; }
   note("已注入，来源 " + loaded.source + "，页面长度 " + html.length);
   // 补删代码在注入时拼到原脚本后面，不进缓存，改补删逻辑不用等缓存过期。
-  const code = loaded.code + (EXTRA[site.key] || "");
+  let code = loaded.code + (EXTRA[site.key] || "");
+  if (debug) {
+    const banner = [
+      "var __dbg = document.createElement('div');",
+      "__dbg.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#c00;color:#fff;font-size:14px;padding:6px;text-align:center';",
+      "__dbg.textContent = '注入脚本已执行 " + site.key + "';",
+      "(document.body || document.documentElement).appendChild(__dbg);",
+      "setTimeout(function () {",
+      "  __dbg.textContent = '注入脚本已执行 " + site.key + " 横幅墙剩余 ' + document.querySelectorAll('.horizontal-banner').length + ' 广告卡剩余 ' + document.querySelectorAll('article.ad-item,.post-card-ads').length;",
+      "}, 1500);",
+    ].join("\n");
+    code = "try {\n" + code + "\n} catch (e) { document.title = '注入脚本报错 ' + e.message; }\n" + banner;
+  }
 
   // 页面自带的 CSP 会拦住注入的内联脚本，先把 meta 形式的 CSP 摘掉。
   html = html.replace(/<meta[^>]+http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi, "");
