@@ -1,4 +1,4 @@
-name: 网站去广告v1
+name: 网站去广告v2
 description: 过滤51吃瓜、555电影网、每日大赛和肉视频广告，页面清理逻辑来自可莉的油猴脚本。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/Chrome.png
 
@@ -182,6 +182,8 @@ scriptings:
       match: '^https?://(?:www\.)?(?:51cg1\.com|555k06\.com|mrds66\.com|rou\.video)(?:/|$)'
       script_url: https://raw.githubusercontent.com/ioreal4me/test/main/userscripts/inject.js
       update_interval: 3600
+      env:
+        DEBUG: "1"
       timeout: 30
       body_required: true
       max_size: 4194304
