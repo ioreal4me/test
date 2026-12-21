@@ -1,4 +1,4 @@
-name: 滴滴v2
+name: 滴滴v3
 description: 过滤滴滴广告，精简部分页面。
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/DiDi.png
 
@@ -35,10 +35,10 @@ body_rewrites:
       filter: 'del(.data.order_cards.new_loss_banner_card) | del(.data.order_cards.call_car_card_80)'
   - response_jq:
       match: '^https://conf\.diditaxi\.com\.cn/homepage/v\d/core\?'
-      filter: '.data.order_cards.nav_list_card.data |= map(select(.nav_id == "dache_anycar" or .nav_id == "carmate" or .nav_id == "driverservice" or .nav_id == "bike" or .nav_id == "nav_more_v3")) | .data.disorder_cards.top_nav_list.data.top_nav_info |= map(select(.nav_id == "chu_xing" or .nav_id == "freight_cargo")) | .data.disorder_cards.bottom_nav_list.data |= map(select(.id != "message_center"))'
+      filter: '.data.order_cards.nav_list_card.data |= map(select(.nav_id == "dache_anycar" or .nav_id == "carmate" or .nav_id == "driverservice" or .nav_id == "bike" or .nav_id == "nav_more_v3")) | .data.disorder_cards.top_nav_list.data.top_nav_info |= map(select(.nav_id == "chu_xing" or .nav_id == "freight_cargo")) | .data.disorder_cards.bottom_nav_list.data |= map(select(.id != "message_center")) | .data.order_cards_list = ["inprogress_order_card", "nav_list_card"] | .data.omega_params.order_cards_list = "[\"inprogress_order_card\",\"nav_list_card\"]"'
   - response_jq:
       match: '^https://conf\.diditaxi\.com\.cn/homepage/v\d/other/fast\?'
-      filter: '.data.disorder_cards = {} | del(.data.order_cards)'
+      filter: 'del(.data.disorder_cards.communicate_card) | del(.data.disorder_cards.not_login_bottom_bar) | del(.data.disorder_cards.riding_code_card) | del(.data.disorder_cards.guess_card) | del(.data.disorder_cards.scene_list_card) | del(.data.order_cards) | del(.data.disorder_cards.car_icon.data.icon_info_new_agreement)'
   - response_jq:
       match: '^https://common\.diditaxi\.com\.cn/common/v\d/usercenter/layout'
       filter: '.data |= (.instances |= (to_entries | map(select(.key == "center_base_info_card" or .key == "center_wallet_finance_card" or .key == "center_order_related_card")) | from_entries)) | if .data.instances.center_wallet_finance_card.data.view_info then .data.instances.center_wallet_finance_card.data.view_info |= map(select(.title == "优惠卡券")) else . end'
