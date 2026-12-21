@@ -1,0 +1,16 @@
+name: 桂林银行v1
+description: 桂林银行域名绕过隧道并直连，验证 VPN 检测是否消失。
+icon: building.columns.fill
+
+bypass_tunnel_proxy:
+  - "*.guilinbank.com.cn"
+  - "guilinbank.com.cn"
+
+real_ip_domains:
+  - "*.guilinbank.com.cn"
+  - "guilinbank.com.cn"
+
+rules:
+  - domain_suffix:
+      match: guilinbank.com.cn
+      policy: DIRECT
