@@ -55,7 +55,7 @@ body{margin:0;background:var(--bg);color:var(--text);
 .card .ver{margin-top:3px;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
 .import{flex:none;border:0;background:var(--btn);color:var(--btn-text);font-size:13px;font-weight:700;
   padding:7px 16px;border-radius:999px;cursor:pointer;text-decoration:none}
-.card .desc{margin:12px 0 0;font-size:13.5px;line-height:1.6;color:var(--sub);min-height:64.8px;
+.card .desc{margin:12px 0 0;font-size:13.5px;line-height:1.6;color:var(--sub);min-height:43.2px;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card .foot{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);
   display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -77,15 +77,20 @@ body{margin:0;background:var(--bg);color:var(--text);
 /* bottom dock */
 .dock{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;
   transform:translateX(-50%);display:flex;gap:2px;padding:6px;border-radius:999px;
+  width:302px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
   background:var(--dock);border:1px solid var(--dock-line);
   -webkit-backdrop-filter:blur(28px) saturate(200%);backdrop-filter:blur(28px) saturate(200%);
   box-shadow:0 12px 36px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.25);
-  transition:transform .45s cubic-bezier(.32,1.25,.64,1),opacity .3s}
-.dock.mini{transform:translateX(-50%) scale(.88);opacity:.92}
-.dock .pill{position:absolute;top:6px;left:6px;width:56px;height:48px;border-radius:999px;
-  background:var(--dock-sel);border:1px solid var(--dock-line);
-  transition:transform .5s cubic-bezier(.34,1.45,.64,1)}
-.dock button{position:relative;z-index:1;border:0;background:none;width:56px;height:48px;
+  transition:transform .5s cubic-bezier(.32,1.25,.64,1),left .5s cubic-bezier(.32,1.25,.64,1),width .5s cubic-bezier(.32,1.25,.64,1),opacity .3s}
+.dock.mini{left:16px;transform:none;width:64px}
+.dock.mini .pill{opacity:0}
+.dock.mini button:not(.on){opacity:0;pointer-events:none}
+.dock button img{width:27px;height:27px;border-radius:7px;pointer-events:none;
+  filter:grayscale(1);opacity:.5;transition:filter .3s,opacity .3s,transform .45s cubic-bezier(.34,1.6,.64,1)}
+.dock button.on img{filter:none;opacity:1;transform:scale(1.12)}
+.dock .pill{position:absolute;top:6px;left:6px;width:56px;height:48px;border-radius:999px;transition:opacity .25s,transform .5s cubic-bezier(.34,1.45,.64,1);
+  background:var(--dock-sel);border:1px solid var(--dock-line)}
+.dock button{flex:none;position:relative;z-index:1;border:0;background:none;width:56px;height:48px;
   border-radius:999px;display:grid;place-items:center;cursor:pointer;color:var(--faint);
   transition:color .25s,transform .18s}
 .dock button svg{transition:transform .45s cubic-bezier(.34,1.6,.64,1)}
@@ -136,10 +141,10 @@ body{margin:0;background:var(--bg);color:var(--text);
 <nav class="dock" id="dock" aria-label="筛选"><span class="pill" id="dockPill"></span>
   <button data-cat="all" class="on" aria-label="全部" title="全部">
     <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.4"/><rect x="13" y="3" width="8" height="8" rx="2.4"/><rect x="3" y="13" width="8" height="8" rx="2.4"/><rect x="13" y="13" width="8" height="8" rx="2.4"/></svg></button>
-  <button data-cat="egern" aria-label="Egern" title="Egern"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 10 6l3.2 6L15.5 8 20 19Z"/><path d="M2.5 19h19"/></svg></button>
-  <button data-cat="loon" aria-label="Loon" title="Loon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 1 6 6c0 3.6-3 6.2-6 8-3-1.8-6-4.4-6-8a6 6 0 0 1 6-6Z"/><path d="M9.5 17.5 8 21M14.5 17.5 16 21M8 21h8"/></svg></button>
-  <button data-cat="quanx" aria-label="Quantumult X" title="Quantumult X"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 21 12 12 21 3 12Z"/><path d="m9.5 9.5 5 5M14.5 9.5l-5 5"/></svg></button>
-  <button data-cat="surge" aria-label="Surge" title="Surge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
+  <button data-cat="egern" aria-label="Egern" title="Egern"><img src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/c3/8c/38/c38c38c1-54ad-175a-7f73-6284de3c5841/AppIcon-0-0-1x_U007epad-0-1-85-220.png/400x400.png" alt=""></button>
+  <button data-cat="loon" aria-label="Loon" title="Loon"><img src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/30/b2/2a/30b22a01-92ac-f4f9-c9d0-7d21b56277d2/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg" alt=""></button>
+  <button data-cat="quanx" aria-label="Quantumult X" title="Quantumult X"><img src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/3b/51/ff/3b51ffee-5024-7b14-395b-768c5fe94b87/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.jpg" alt=""></button>
+  <button data-cat="surge" aria-label="Surge" title="Surge"><img src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/49/ab/3f/49ab3f82-3504-abd3-6e61-92b927d70e65/AppIconS-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.jpg" alt=""></button>
 </nav>
 <div class="toast" id="toast">链接已复制</div>
 
@@ -183,6 +188,7 @@ function render(){
           <a class="import" href="${d.import}" data-stop>导入</a>
         </div>
         <p class="desc">${esc(d.desc)}</p>
+        ${cat==="all"?`<div class="foot"><span class="soft"><img src="${SOFT_ICONS[d.soft]}" alt="">${esc(d.soft)}</span></div>`:""}
       </article>`).join("")}
     </div></section>`).join("");
   buildRail(Object.keys(groups));
@@ -232,16 +238,47 @@ function movePill(){
   dockPill.style.transform=`translateX(${i*58}px)`;
 }
 dockEl.addEventListener("click",e=>{
+  if(dockEl.classList.contains("mini")){dockEl.classList.remove("mini");return}
+  if(swiped)return;
   const b=e.target.closest("button"); if(!b)return;
+  selectCat(b);
+});
+function selectCat(b){
   cat=b.dataset.cat;
   dockBtns.forEach(x=>x.classList.toggle("on",x===b));
   movePill();
   render(); window.scrollTo({top:0});
+}
+let dragX=null,swiped=false;
+dockEl.addEventListener("pointerdown",e=>{
+  if(dockEl.classList.contains("mini"))return;
+  dragX=e.clientX;swiped=false;
+  dockEl.setPointerCapture(e.pointerId);
+});
+dockEl.addEventListener("pointermove",e=>{
+  if(dragX===null)return;
+  const dx=e.clientX-dragX;
+  if(Math.abs(dx)>8)swiped=true;
+  if(!swiped)return;
+  const i=dockBtns.findIndex(b=>b.classList.contains("on"));
+  const x=Math.max(0,Math.min(4*58,i*58+dx));
+  dockPill.style.transition="none";
+  dockPill.style.transform=`translateX(${x}px)`;
+});
+dockEl.addEventListener("pointerup",e=>{
+  if(dragX===null)return;
+  const dx=e.clientX-dragX;dragX=null;
+  dockPill.style.transition="";
+  if(!swiped)return;
+  const i=dockBtns.findIndex(b=>b.classList.contains("on"));
+  const j=Math.max(0,Math.min(4,Math.round(i+dx/58)));
+  selectCat(dockBtns[j]);
+  setTimeout(()=>swiped=false,50);
 });
 let lastY=0;
 addEventListener("scroll",()=>{
   const y=scrollY;
-  if(y>140 && y>lastY+6) dockEl.classList.add("mini");
+  if(y>120 && y>lastY+4) dockEl.classList.add("mini");
   else if(y<lastY-6 || y<60) dockEl.classList.remove("mini");
   lastY=y;
 },{passive:true});
@@ -270,6 +307,7 @@ function openDetail(d){
         <div><div class="name">${esc(d.app)}</div>
         <div class="meta">${esc(d.catName)} · ${esc(d.meta||"")} · ${d.date}</div></div></div>
       <p class="desc">${esc(d.desc)}</p>
+        ${cat==="all"?`<div class="foot"><span class="soft"><img src="${SOFT_ICONS[d.soft]}" alt="">${esc(d.soft)}</span></div>`:""}
     </div>
     <div class="sec">导入到</div>
     <a class="impbtn" href="${d.import}">
