@@ -307,6 +307,7 @@ addEventListener("scroll",spy,{passive:true});
 const dock=document.getElementById("dock"), inner=document.getElementById("dockInner"),
       thumb=document.getElementById("thumb"), tabs=[...inner.querySelectorAll(".tab")];
 function moveThumb(glide=true){
+  if(dock.classList.contains("mini"))return;
   const b=tabs.find(x=>x.classList.contains("on"));
   thumb.style.width=b.offsetWidth+"px";
   thumb.style.transform=`translateX(${b.offsetLeft}px)`;
@@ -361,6 +362,7 @@ addEventListener("scroll",()=>{
   lastY=y;
 },{passive:true});
 addEventListener("resize",()=>moveThumb(false));
+dock.addEventListener("transitionend",e=>{if(e.propertyName==="width")moveThumb(false)});
 
 /* search */
 const q=document.getElementById("q"),box=document.getElementById("searchBox");
