@@ -183,10 +183,6 @@ function render(){
           <a class="import" href="${d.import}" data-stop>导入</a>
         </div>
         <p class="desc">${esc(d.desc)}</p>
-        <div class="foot">
-          <span class="soft"><img src="${SOFT_ICONS[d.soft]}" alt="">${esc(d.soft)}</span>
-          <span class="date">${d.date}</span>
-        </div>
       </article>`).join("")}
     </div></section>`).join("");
   buildRail(Object.keys(groups));
