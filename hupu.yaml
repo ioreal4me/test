@@ -1,4 +1,4 @@
-name: 虎扑v13
+name: 虎扑v14
 description: 过滤虎扑广告
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/hupu.png
 
@@ -86,8 +86,8 @@ body_rewrites:
 
   - response_regex:
       match: '(?i)^https://themis\.hupu\.com/ab'
-      regex: '("k":"searchai_iOS","v":")2(")'
-      replacement: '$10$2'
+      find: '"k":"searchai_iOS","v":"2"'
+      replace: '"k":"searchai_iOS","v":"0"'
 
 map_locals:
   - match: '(?i)^https?://goblin\.hupu\.com/\d+/[\d.]+/interfaceAd/getOther/'
