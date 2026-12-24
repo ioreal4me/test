@@ -1,4 +1,4 @@
-name: 虎扑v10
+name: 虎扑v11
 description: 过滤虎扑广告
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/hupu.png
 
@@ -72,6 +72,13 @@ body_rewrites:
   - response_jq:
       match: '(?i)^https://games\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/bpldeviceapi/device/v1/nav/detail'
       filter: '.result.topNav.navs |= map(select(.en != "videofeed"))'
+
+  - response_jq:
+      match: '(?i)^https://bbs\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/threads/refactor/\d+'
+      filter: '.data.deepTalk.needShow = false | .data.deepTalk.replyAiShow = false'
+  - response_jq:
+      match: '(?i)^https://bbs\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/threads/\d+'
+      filter: '.deepTalk.needShow = false | .deepTalk.replyAiShow = false'
 
 map_locals:
   - match: '(?i)^https?://goblin\.hupu\.com/\d+/[\d.]+/interfaceAd/getOther/'
