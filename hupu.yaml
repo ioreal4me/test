@@ -1,4 +1,4 @@
-name: 虎扑v6
+name: 虎扑v7
 description: 过滤虎扑广告
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/hupu.png
 
@@ -65,7 +65,7 @@ body_rewrites:
 
   - response_jq:
       match: '(?i)^https://games\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/bplapi/device/v1/nav/getBottomNav'
-      filter: '.result.normals.navItems |= (map(select(.code != "post" and .code != "deeptalk")) | sort_by(if .code == "bbs" then 0 elif .code == "home" then 1 else 2 end) | map(if .code == "home" then .order = 1 elif .code == "bbs" then .order = 2 else .order = 3 end))'
+      filter: '.result.normals.navItems |= map(select(.code != "deeptalk"))'
 
 map_locals:
   - match: '(?i)^https?://goblin\.hupu\.com/\d+/[\d.]+/interfaceAd/getOther/'
