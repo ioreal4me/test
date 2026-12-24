@@ -1,4 +1,4 @@
-name: 虎扑v9
+name: 虎扑v10
 description: 过滤虎扑广告
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/hupu.png
 
@@ -18,6 +18,8 @@ url_rewrites:
     location: http://reject-dict/
   - match: '(?i)^https://bbs\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/bbsrankapi/bff/v1/rating/list'
     location: http://reject-dict/
+  - match: '(?i)^(https://games\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/bpldeviceapi/device/v1/nav/detail\?.*topNavVersion=)[^&]*(&.*)?$'
+    location: '$1-1$2'
 
 body_rewrites:
   - response_jq:
