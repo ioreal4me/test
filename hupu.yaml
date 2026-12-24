@@ -1,4 +1,4 @@
-name: 虎扑v14
+name: 虎扑v15
 description: 过滤虎扑广告
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/hupu.png
 
@@ -88,6 +88,10 @@ body_rewrites:
       match: '(?i)^https://themis\.hupu\.com/ab'
       find: '"k":"searchai_iOS","v":"2"'
       replace: '"k":"searchai_iOS","v":"0"'
+
+  - response_jq:
+      match: '(?i)^https://games\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/search/all'
+      filter: '.result |= map(select(.type != "aiWorkshop"))'
 
 map_locals:
   - match: '(?i)^https?://goblin\.hupu\.com/\d+/[\d.]+/interfaceAd/getOther/'
