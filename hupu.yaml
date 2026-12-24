@@ -1,4 +1,4 @@
-name: 虎扑v1
+name: 虎扑v2
 description: 过滤虎扑广告
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/hupu.png
 
@@ -60,7 +60,7 @@ body_rewrites:
       match: '(?i)^https://games\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/basketballapi/news/(recommendNewsCommonList|newsCommonList)'
       filter: '.result.newsCommonItems |= map(select((.data.newsDescribeInfo.describeInfo // "") != "AI工坊" and ((.data.linkUrl // "") | contains("activity-static.hupu.com/shaper") | not) and ((.data.newsContentLabel // "") | contains("drj_aigame_id") | not)))'
   - response_jq:
-      match: '(?i)^https://match-api\.hupu\.com/\d/\d\.\d\.\d+/matchallapi/liveTabList'
+      match: '(?i)^https://match-api\.hupu\.com/.*/matchallapi/liveTabList'
       filter: '.result.categoryList |= map(select(.categoryId != "live_lottery" and .categoryId != "live_insight" and .categoryId != "live_odds" and .categoryId != "live_game" and (.categoryId | startswith("live_custom_") | not))) | .result.defaultCategoryId = (if .result.defaultCategoryId == "live_lottery" or .result.defaultCategoryId == "live_insight" or .result.defaultCategoryId == "live_odds" or .result.defaultCategoryId == "live_game" or (.result.defaultCategoryId | startswith("live_custom_")) then (.result.categoryList[0].categoryId // null) else .result.defaultCategoryId end)'
 
 map_locals:
