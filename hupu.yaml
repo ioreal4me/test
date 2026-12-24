@@ -1,4 +1,4 @@
-name: 虎扑v12
+name: 虎扑v13
 description: 过滤虎扑广告
 icon: https://raw.githubusercontent.com/ioreal4me/icon/main/hupu.png
 
@@ -84,6 +84,11 @@ body_rewrites:
       match: '(?i)^https://bbs\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/deeptalkcoremsv/api/deeptalk/search/summary/precheck'
       filter: '.data.supportAiSummary = false'
 
+  - response_regex:
+      match: '(?i)^https://themis\.hupu\.com/ab'
+      regex: '("k":"searchai_iOS","v":")2(")'
+      replacement: '$10$2'
+
 map_locals:
   - match: '(?i)^https?://goblin\.hupu\.com/\d+/[\d.]+/interfaceAd/getOther/'
     status_code: 200
@@ -98,4 +103,5 @@ mitm:
     - bbs.mobileapi.hupu.com
     - goblin.hupu.com
     - match-api.hupu.com
+    - themis.hupu.com
     - '*.hupu.com'
