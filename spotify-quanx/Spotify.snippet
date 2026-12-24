@@ -1,0 +1,16 @@
+#!name = Spotify去广告v1
+#!desc = 去除Spotify广告，解锁部分Premium功能。
+hostname = spclient.wg.spotify.com, *spclient.spotify.com
+^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/user-customization-service\/v1\/customize url script-request-header https://raw.githubusercontent.com/ioreal4me/test/main/spotify-quanx/scripts/Spotify-header.js
+^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/(?:remote-config-resolver\/v\d+\/configuration|nebula\/v\d+\/configuration\/attributes)(?:\?[^#]*)?$ url script-request-header https://raw.githubusercontent.com/ioreal4me/test/main/spotify-quanx/scripts/Spotify-header.js
+^https:\/\/(spclient\.wg|.*-spclient)\.spotify\.com(:443)?\/pendragon url reject-dict
+^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/(?:ads\/|ad-logic\/|[^?#]*\/ad-on-app-open|premium-marketing\/upsellOffer) url reject
+^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/watch-feed-entrypoints\/v\d\/discovery-from-seed/ url reject-dict
+^https:\/\/[\w-]+-spclient\.spotify\.com(?::443)?\/pam-view-service\/ url reject-dict
+^https?:\/\/[^?#]*37i9dQZF1EYkqdzj48dyYq url reject-dict
+^https:\/\/(.*-spclient\.spotify\.com(:443)?|spclient\.wg\.spotify\.com)\/gabo-receiver-service url script-echo-response https://raw.githubusercontent.com/ioreal4me/test/main/spotify-quanx/scripts/Spotify-gabo.js
+^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/browsita\/v.\/browse url script-response-body https://raw.githubusercontent.com/ioreal4me/test/main/spotify-quanx/scripts/Spotify-NoSearchAd.js
+^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/casita\/v.\/home\/ url script-response-body https://raw.githubusercontent.com/ioreal4me/test/main/spotify-quanx/scripts/Spotify-NoHomeAd.js
+^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/scrollsita\/v.\/scroll\/spotify url script-response-body https://raw.githubusercontent.com/ioreal4me/test/main/spotify-quanx/scripts/Spotify-NoScrollAd.js
+^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize)(\?.*)?$ url script-response-body https://raw.githubusercontent.com/ioreal4me/test/main/spotify-quanx/scripts/Spotify-proto-ev3.js
+^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/(?:remote-config-resolver\/v\d+\/configuration|nebula\/v\d+\/configuration\/attributes)(?:\?[^#]*)?$ url script-response-body https://raw.githubusercontent.com/ioreal4me/test/main/spotify-quanx/scripts/Spotify-proto-ev3.js
