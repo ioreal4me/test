@@ -1,11 +1,7 @@
-# 虎扑去广告v4
+# 虎扑去广告v2
 hostname = games.mobileapi.hupu.com, fairy.mobileapi.hupu.com, bbs.mobileapi.hupu.com, goblin.hupu.com, match-api.hupu.com, themis.hupu.com, *.hupu.com
 
 ^https://fairy\.mobileapi\.hupu\.com/gallery/getmod2 url reject-dict
-^https://themis\.hupu\.com/ab url response-body "k":"adLaunchTimeout","v":"3" response-body "k":"adLaunchTimeout","v":"0"
-^https://themis\.hupu\.com/ab url response-body "k":"ad_splash_timeout","v":"3" response-body "k":"ad_splash_timeout","v":"0"
-^https://themis\.hupu\.com/ab url response-body "k":"ad_splash_show_time","v":"2" response-body "k":"ad_splash_show_time","v":"0"
-^https://themis\.hupu\.com/ab url response-body "k":"ad_boot_time","v":"3" response-body "k":"ad_boot_time","v":"0"
 ^https://games\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/search/v2/hintkeylist url reject-dict
 ^https://bbs\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/bbsallapi/users/browse/topics url reject-dict
 ^https://bbs\.mobileapi\.hupu\.com/\d/\d\.\d\.\d+/bbsallapi/tag/v1/heatTag url reject-dict
