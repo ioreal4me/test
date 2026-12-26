@@ -1,0 +1,20 @@
+#!name = Meta Oculusv1
+#!desc = Oculus 分流规则，导入时选择策略组。
+#!icon = https://raw.githubusercontent.com/ioreal4me/icon/main/Meta.png
+#!system = iOS,iPadOS,tvOS
+#!loon_version = 3.5.1(978)
+#!tag = 分流,Meta
+
+[Rule]
+DOMAIN-SUFFIX,oculus.com,PROXY
+DOMAIN-SUFFIX,oculuscdn.com,PROXY
+DOMAIN-SUFFIX,ocul.us,PROXY
+DOMAIN-SUFFIX,oculusvr.com,PROXY
+DOMAIN-SUFFIX,oculusrift.com,PROXY
+DOMAIN-SUFFIX,oculusconnect.com,PROXY
+DOMAIN-SUFFIX,oculusforbusiness.com,PROXY
+DOMAIN-SUFFIX,buyoculus.com,PROXY
+DOMAIN-SUFFIX,binoculus.com,PROXY
+DOMAIN-SUFFIX,oculus3d.com,PROXY
+DOMAIN-SUFFIX,oculusblog.com,PROXY
+DOMAIN-KEYWORD,oculus,PROXY

@@ -1,0 +1,19 @@
+#!name = Meta Instagramv1
+#!desc = Instagram 分流规则，导入时选择策略组。
+#!icon = https://raw.githubusercontent.com/ioreal4me/icon/main/Meta.png
+#!system = iOS,iPadOS,tvOS
+#!loon_version = 3.5.1(978)
+#!tag = 分流,Meta
+
+[Rule]
+DOMAIN-SUFFIX,instagram.com,PROXY
+DOMAIN-SUFFIX,cdninstagram.com,PROXY
+DOMAIN-SUFFIX,instagram.net,PROXY
+DOMAIN-SUFFIX,cdninstagram.net,PROXY
+DOMAIN-SUFFIX,ig.me,PROXY
+DOMAIN-SUFFIX,igcdn.com,PROXY
+DOMAIN-SUFFIX,igtv.com,PROXY
+DOMAIN-SUFFIX,instagram-brand.com,PROXY
+DOMAIN-SUFFIX,instagram-press.com,PROXY
+DOMAIN-SUFFIX,instagram-engineering.com,PROXY
+DOMAIN-KEYWORD,instagram,PROXY

@@ -1,0 +1,15 @@
+#!name = Meta Meta AIv1
+#!desc = Meta AI 分流规则，导入时选择策略组。
+#!icon = https://raw.githubusercontent.com/ioreal4me/icon/main/Meta.png
+#!system = iOS,iPadOS,tvOS
+#!loon_version = 3.5.1(978)
+#!tag = 分流,Meta
+
+[Rule]
+DOMAIN-SUFFIX,meta.com,PROXY
+DOMAIN-SUFFIX,meta.ai,PROXY
+DOMAIN-SUFFIX,metaaivm.com,PROXY
+DOMAIN-SUFFIX,muse.ai,PROXY
+DOMAIN-SUFFIX,llama.com,PROXY
+DOMAIN-SUFFIX,metaaiusercontent.com,PROXY
+DOMAIN-SUFFIX,atmeta.com,PROXY

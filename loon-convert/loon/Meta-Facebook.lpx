@@ -1,0 +1,29 @@
+#!name = Meta Facebookv1
+#!desc = Facebook 分流规则，导入时选择策略组。
+#!icon = https://raw.githubusercontent.com/ioreal4me/icon/main/Meta.png
+#!system = iOS,iPadOS,tvOS
+#!loon_version = 3.5.1(978)
+#!tag = 分流,Meta
+
+[Rule]
+DOMAIN-SUFFIX,facebook.com,PROXY
+DOMAIN-SUFFIX,facebook.net,PROXY
+DOMAIN-SUFFIX,facebook.org,PROXY
+DOMAIN-SUFFIX,fb.com,PROXY
+DOMAIN-SUFFIX,fb.me,PROXY
+DOMAIN-SUFFIX,fb.watch,PROXY
+DOMAIN-SUFFIX,fb.gg,PROXY
+DOMAIN-SUFFIX,fburl.com,PROXY
+DOMAIN-SUFFIX,fbsbx.com,PROXY
+DOMAIN-SUFFIX,fbsbx.net,PROXY
+DOMAIN-SUFFIX,thefacebook.com,PROXY
+DOMAIN-SUFFIX,facebookbrand.com,PROXY
+DOMAIN-SUFFIX,facebookmail.com,PROXY
+DOMAIN-SUFFIX,fbworkmail.com,PROXY
+DOMAIN-SUFFIX,facebookpay.com,PROXY
+DOMAIN-SUFFIX,facebookportal.com,PROXY
+DOMAIN-SUFFIX,facebooklive.com,PROXY
+DOMAIN-SUFFIX,facebookgames.com,PROXY
+DOMAIN-SUFFIX,freebasics.com,PROXY
+DOMAIN-SUFFIX,internet.org,PROXY
+DOMAIN-KEYWORD,facebook,PROXY
