@@ -1,0 +1,43 @@
+#!name = 虎扑v1
+#!desc = 过滤虎扑广告
+#!icon = https://raw.githubusercontent.com/ioreal4me/icon/main/hupu.png
+#!system = iOS,iPadOS,tvOS
+#!loon_version = 3.5.1(978)
+#!tag = 去广告
+
+[Rule]
+DOMAIN-SUFFIX,goblin.hupu.com,DIRECT
+
+[Rewrite]
+request if ${url} ~= /^https:\/\/fairy\.mobileapi\.hupu\.com\/gallery\/getmod2/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/search\/v2\/hintkeylist/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/users\/browse\/topics/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/tag\/v1\/heatTag/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsrankapi\/bff\/v1\/rating\/list/i then reject_dict(200)
+request if ${url} ~= /^(https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bpldeviceapi\/device\/v1\/nav\/detail\?.*topNavVersion=)[^&]*(&.*)?$/i as m then url.replace("${m.1}-1${m.2}")
+response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther/i then response.json.jq(".ad_code = -41 | .ads = [] | if has(\"interval\") then .interval = 0 else . end")
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bplapi\/user\/v1\/more/i then response.json.jq("del(.result.inviteInfo) | del(.result.vipInfo)")
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/buffer\/hotList/i then response.json.jq(".result.topBanner = [] | .result.data |= map(select(.type != \"aigameforge\" and (.data.type // \"\") != \"aigameforge\" and ((.xid // \"\") | startswith(\"aigameforge\") | not)))")
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/topics\/\d/i then response.json.jq(".data.topicResources = [] | .data.operatingBanner = null | .operatingBanner = null")
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/topics\/topicSquareDetail/i then response.json.jq(".data.list |= map(select(.cate_id != -99))")
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/lego\/data/i then response.json.jq(".data.cards |= map(select(.code != \"multiIcon\" and .code != \"subscribe\" and .code != \"advertisement\"))")
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bplbffapi\/device\/v1\/nav\/content/i then response.json.jq(".result.components |= map(select(.order != 5)) | .result.components |= map(if .code == \"match\" and (.data.eventInfo | type == \"array\") then (.data.eventInfo |= map(select(((.jumpLink // \"\") | test(\"shaper|activity-static\")) | not))) elif .code == \"prominentSlot\" then (.data.configs |= (map(select(.title != \"电竞工坊\" and .title != \"冠军经理\" and .title != \"足球游戏\" and .title != \"AI工坊\" and .title != \"NBA游戏\")) | sort_by(if .title == \"赛程\" then 0 elif .title == \"主队\" then 1 elif .title == \"数据\" or .title == \"积分榜\" then 2 else 10 end))) else . end)")
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/tab\/cardModule/i then response.json.jq(".data = {}")
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bplcommentapi\/bpl\/user\/score\/userspace\/score\/v2\/detail/i then response.json.jq("del(.data.subscribeModuleList)")
+response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/reward-free-ad\/popup/i then response.json.jq(".data.showPopup = false | .data.adpid = 0 | .data.hours = 0")
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/recommend\/v2\/getRecommendList/i then response.json.jq(".result.ad_flow = [] | .result.ad_poster |= (.is_ad = 0) | .result.ad_inside_pop |= (.is_ad = 0)")
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/topics\/getTopicThreads/i then response.json.jq(".data.ad_flow = null")
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/basketballapi\/news\/(recommendNewsCommonList|newsCommonList)/i then response.json.jq(".result.newsCommonItems |= map(select((.data.newsDescribeInfo.describeInfo // \"\") != \"AI工坊\" and ((.data.linkUrl // \"\") | contains(\"activity-static.hupu.com/shaper\") | not) and ((.data.newsContentLabel // \"\") | contains(\"drj_aigame_id\") | not)))")
+response if ${url} ~= /^https:\/\/match-api\.hupu\.com\/.*\/matchallapi\/liveTabList/i then response.json.jq(".result.categoryList |= map(select(.categoryId != \"live_lottery\" and .categoryId != \"live_insight\" and .categoryId != \"live_odds\" and .categoryId != \"live_game\" and (.categoryId | startswith(\"live_custom_\") | not))) | .result.defaultCategoryId = (if .result.defaultCategoryId == \"live_lottery\" or .result.defaultCategoryId == \"live_insight\" or .result.defaultCategoryId == \"live_odds\" or .result.defaultCategoryId == \"live_game\" or (.result.defaultCategoryId | startswith(\"live_custom_\")) then (.result.categoryList[0].categoryId // null) else .result.defaultCategoryId end)")
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bplapi\/device\/v1\/nav\/getBottomNav/i then response.json.jq(".result.normals.navItems |= map(select(.code != \"bbs\" and .code != \"post\" and .code != \"deeptalk\"))")
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bpldeviceapi\/device\/v1\/nav\/detail/i then response.json.jq(".result.topNav.navs |= map(select(.en != \"videofeed\"))")
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/threads\/refactor\/\d+/i then response.json.jq(".data.deepTalk.needShow = false | .data.deepTalk.replyAiShow = false")
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/threads\/\d+/i then response.json.jq(".deepTalk.needShow = false | .deepTalk.replyAiShow = false")
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/deeptalkcoremsv\/api\/deeptalk\/search\/summary\/precheck/i then response.json.jq(".data.supportAiSummary = false")
+response if ${url} ~= /^https:\/\/themis\.hupu\.com\/ab/i then response.body.replace(/"k":"searchai_iOS","v":"2"/, "\"k\":\"searchai_iOS\",\"v\":\"0\"")
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/search\/(all|v2\/suggest)/i then response.json.jq(".result |= map(select(.type != \"aiWorkshop\"))")
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/bubbles\/queryLatest/i then response.json.jq(".data = null")
+response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/interfaceAd\/getOther\//i then response.body.mock("json", `{"ad_code":-41,"show_type":0,"ads":[]}`, 200)
+
+[Mitm]
+hostname = games.mobileapi.hupu.com, fairy.mobileapi.hupu.com, bbs.mobileapi.hupu.com, goblin.hupu.com, match-api.hupu.com, themis.hupu.com

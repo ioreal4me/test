@@ -1,0 +1,59 @@
+#!name = 京东v1
+#!desc = 过滤京东广告，精简部分页面，商品详情页嵌入历史价格表。
+#!icon = https://raw.githubusercontent.com/ioreal4me/icon/main/jd.png
+#!system = iOS,iPadOS,tvOS
+#!loon_version = 3.5.1(983)
+#!tag = 去广告,购物
+
+[Rule]
+AND,((DOMAIN,api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,beta-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,jd.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,jddj.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,360buyimg.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,360buy.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,3.cn),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN-SUFFIX,jdcloud.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
+DOMAIN,dns.jd.com,REJECT-NO-DROP
+DOMAIN,httpdns.jdcloud.com,REJECT-NO-DROP
+IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.224.222.208/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.21/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.25/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.70/32,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
+URL-REGEX,^https?://dns\.jd\.com/,REJECT-NO-DROP
+DOMAIN-SUFFIX,jddebug.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,jzt.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,img-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,c-nfa.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,cm.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ad.3.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,bdsp.x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,bdsp-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,dsp-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,jd.c-ptsp.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,janapi.jd.com,REJECT-NO-DROP
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)\// then request.header.del("j-e-c")
+request if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)\// then request.header.del("J-E-C")
+request if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)\// then request.header.del("j-e-h")
+request if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)\// then request.header.del("J-E-H")
+request if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)\// then request.header.del("available-dictionary")
+request if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com)\// then request.header.del("Available-Dictionary")
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*)(?:&|$)/ then response.body.mock("json", `{"code":"0","subCode":"0","isShow":"0","msg":"success","result":{},"success":true}`, 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=cornerCarousel(?:&|$)/ then response.body.mock("json", `{"code":"0","bizCode":"0","message":"success","data":{"cornerInfoList":[]}}`, 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=getBubbleInfo(?:&|$)/ then response.body.mock("json", `{"code":"0","result":[]}`, 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=searchBoxWord(?:&|$)/ then response.body.mock("json", `{"code":"0","data":[],"list":[]}`, 200)
+response if ${url} ~= /^https?:\/\/color\.jddj\.com\/client\.action\?(?:.*&)?functionId=search_recommendRanking(?:&|$)/ then response.body.mock("json", `{"code":"0","result":[]}`, 200)
+response if ${url} ~= /^https?:\/\/storage\.jd\.com\/appcms\/\d+homeLabel\w*\.json/ then response.body.mock("json", `{}`, 200)
+
+[Script]
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|uniformRecommend|queryMessages\w*|msgConfig|welcomeHome|personinfoBusiness|jdDiscoveryFloorWithList|hotSearchTerms|qryAppBabelFloors|queryUpgradeMultiTab|queryWechatDomainActivity_jsf)(?:&|$)/ then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/jd-lite.js") with requires_body=true, timeout=8, tag="京东去广告"
+response if ${url} ~= /^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\// then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/jd-lite.js") with requires_body=true, timeout=8, tag="京东去广告-H5浮标"
+request if ${url} ~= /^https:\/\/apapia-sqk-weblogic\.manmanbuy\.com\/baoliao\/center\/menu$/ then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/jd_price_ck.js") with requires_body=true, tag="京东比价-慢慢买ck抓取"
+response if ${url} ~= /^https:\/\/in\.m\.jd\.com\/product\/graphext\/\d+\.html/ then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/jd_price.js") with requires_body=true, timeout=30, tag="京东比价-历史价格"
+
+[Mitm]
+hostname = api.m.jd.com, beta-api.m.jd.com, api-ai.jd.com, color.jddj.com, pro.m.jd.com, h5static.m.jd.com, storage.jd.com, in.m.jd.com, apapia-sqk-weblogic.manmanbuy.com

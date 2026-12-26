@@ -1,0 +1,12 @@
+#!name = 12306v1
+#!desc = 过滤 12306 广告
+#!icon = https://raw.githubusercontent.com/ioreal4me/icon/main/12306.png
+#!system = iOS,iPadOS,tvOS
+#!loon_version = 3.5.1(983)
+#!tag = 去广告
+
+[Script]
+request if ${url} ~= /^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList/ then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/12306.js") with requires_body=true, timeout=60, tag="12306"
+
+[Mitm]
+hostname = ad.12306.cn

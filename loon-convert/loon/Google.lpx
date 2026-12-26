@@ -1,0 +1,12 @@
+#!name = Google重定向v1
+#!desc = 将.cn重定向至.com
+#!icon = https://raw.githubusercontent.com/ioreal4me/icon/main/Google.png
+#!system = iOS,iPadOS,tvOS
+#!loon_version = 3.5.1(978)
+#!tag = 工具,重定向
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/(www.)?(g|google)\.cn/ then redirect(302, "https://www.google.com")
+
+[Mitm]
+hostname = www.google.cn

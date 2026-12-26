@@ -1,0 +1,48 @@
+#!name = 闲鱼v1
+#!desc = 过滤闲鱼广告，精简部分页面。
+#!icon = https://raw.githubusercontent.com/ioreal4me/icon/main/goofish.png
+#!system = iOS,iPadOS,tvOS
+#!loon_version = 3.5.1(978)
+#!tag = 去广告
+
+[Rule]
+USER-AGENT,%E9%97%B2%E9%B1%BC*,REJECT
+AND,((URL-REGEX,^http://amdc\.m\.taobao\.com/amdc/mobileDispatch),(USER-AGENT,%E9%97%B2%E9%B1%BC*)),REJECT
+
+[Rewrite]
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\/1\.0/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.resell\.recommendorhotcate\/1\.0/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.idle\.coin\.nextfresh\/1\.0/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/1\.0/ then reject(404)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/3\.0/ then reject(404)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlecommerce\.splash\.ads/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.idle\.trade\.item\.recommend\.render/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.detailpage\.search\.shade\// then reject_dict(200)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.recommend\.tab/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemessage\.user\.query\.top\.resource/ then reject_dict(200)
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\// then response.json.jq("del(.data)")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\// then response.json.jq("del(.data)")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.group\.myself\.banner\// then response.json.jq(".data.bannerList = []")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/2\.0/ then response.json.jq(".data.recommends = [] | .data.items = [] | .data.next = false")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.fun\.follow\.often\.visit/ then response.json.jq(".data.sections = []")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.fun\.follow\.recommend\.feed\.list/ then response.json.jq(".data.nextPage = \"false\" | .data.sections = (.data.sections | map(select(.cardData.userInfo.attention == \"true\")))")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.circle\.myself\.banner\/1\.0/ then response.json.jq(".data.bannerList = []")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.circle\.visited\/1\.0/ then response.json.jq(".data.visitedCircleList = []")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.activate\.tablist/ then response.json.jq(".data.tabList = []")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get/ then response.json.jq(".data.homeTopList = []")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.full\.info/ then response.json.jq(".data.components = (.data.components | map(select(.render != \"bannerVO\")))")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.order\.render\// then response.json.jq("del(.data.bottomBarVO.benefitPointAtmosphere) | .data.components = (.data.components | map(select(.render != \"meanTimeBuyVO\")))")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.buy\.feeds\// then response.json.jq(".data.sections = [] | .data.feedsCount = 0 | .data.nextPage = false")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh\// then response.json.jq("del(.data.widgetReturnDO) | del(.data.bannerReturnDO) | .data.homeTopList = [] | .data.sections = (.data.sections | map(select(.data.bizType != \"AD\")) | map(select(.data.bizType != \"homepage\")) | map(select(.template.name != \"fish_home_yunying_card_d3\")) | map(select(.template.name != \"idlefish_seafood_market\")) | map(select(.template.name != \"fish_home_chat_room\")) | map(select(.data.cardTypeValue == \"Item\")))")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\// then response.json.jq(".data.sections = (.data.sections | map(select(.data.bizType != \"AD\")))")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.idle\.user\.page\.my\.adapter\// then response.json.jq(".data.container.sections = (.data.container.sections | map(select(.index == \"0\" or .index == \"1\" or .index == \"3\"))) | del(.data.container.sections[0].item.level.exContent.ipList) | del(.data.container.sections[0].item.level.exContent.tag) | del(.data.container.sections[0].item.level.exContent.swiper) | del(.data.container.sections[0].item.redbag) | del(.data.container.sections[0].item.level.exContent.arrowUrl) | del(.data.container.sections[0].item.level.exContent.bubble) | .data.container.sections[0].item.level.exContent.image = \"\" | .data.container.sections[0].item.level.exContent.tips = \"\" | .data.ability = []")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.circle\.list\// then response.json.jq(".data.circleList = (.data.circleList | map(select(.circleId == \"1\" or .circleId == \"2\"))) | .data.headList = (.data.headList | map(select(.bizCode == \"main\" or .bizCode == \"recycle\"))) | .data.next.headList = (.data.next.headList | map(select(.bizCode == \"main\" or .bizCode == \"recycle\"))) | .data.headList = (.data.headList | map(if .bizCode == \"recycle\" then .showInfo.rightTagImage = {} else . end)) | .data.next.headList = (.data.next.headList | map(if .bizCode == \"recycle\" then .showInfo.rightTagImage = {} else . end))")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.nearby\.itemdetail\.enter\// then response.json.jq(".data.targetUrl = \"\" | .data.trackParams.itemIds = \"\" | .data.name = \"\" | .data.desc = \"\" | .data.poiName = \"\" | .data.nearbyItemInfoList = []")
+response if ${url} ~= /^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\// then response.json.jq("del(.data.resultPrefixBar) | .data.topList = [] | .data.resultList = (.data.resultList | map(select(.data.item.main.exContent.isAliMaMaAD != true)) | map(select(.data.item.main.exContent.isAliMaMaAD != \"true\")) | map(select(.data.template.name != \"idlefish_search_card_category_select\")) | map(select(.data.template.name != \"idlefish_search_spu_market_publish\")))")
+response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.flow\.plat\.section/ then response.json.jq(".data.data.components = (.data.data.components | map(select(.key != \"fish_home_activity_enter_cardV1\")))")
+
+[Mitm]
+hostname = acs.m.goofish.com, g-acs.m.goofish.com
