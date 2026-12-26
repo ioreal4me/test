@@ -2,7 +2,7 @@
 // 打开 App 的「我的」页自动获取 CK，每天定时签到并领取 5 次视频奖励，逻辑来自 ZenmoFeiShi 的圈 X 脚本。
 // 通用 $ API 版：Loon / Surge / Quantumult X 及兼容层均可运行。
 // 参数 $argument：对象 {APP, POLICY}，或字符串 "APP=PingMe&POLICY=PROXY"，或 JSON 字符串；缺省 APP=PingMe、POLICY=PROXY。
-// POLICY 填策略组名称（直连填 DIRECT），脚本请求按该策略组出网，连接错误时自动改直连（原逻辑）。
+// POLICY 缺省 PROXY 表示不指定策略组，请求跟随规则路由（插件页选的策略组）；填组名则按该组出网，直连填 DIRECT。连接错误时自动改直连（原逻辑）。
 
 function MD5(string) {
   function RotateLeft(lValue, iShiftBits) { return (lValue << iShiftBits) | (lValue >>> (32 - iShiftBits)); }
@@ -205,25 +205,28 @@ function platformNotify(title, subtitle, body) {
 
 function httpGet(url, options) {
   return new Promise((resolve, reject) => {
+    const followRoute = !options.policy || options.policy === 'PROXY';
     if (typeof $httpClient !== 'undefined' && $httpClient.get) {
-      $httpClient.get({
+      const request = {
         url: url,
         headers: options.headers,
         timeout: options.timeout,
-        node: options.policy,
         'auto-cookie': false,
-      }, (error, response, data) => {
+      };
+      if (!followRoute) request.node = options.policy;
+      $httpClient.get(request, (error, response, data) => {
         if (error) { reject(new Error(errorText(error))); return; }
         resolve({ status: response && (response.status || response.statusCode), text: data || '' });
       });
     } else if (typeof $task !== 'undefined' && $task.fetch) {
-      $task.fetch({
+      const request = {
         url: url,
         method: 'GET',
         headers: options.headers,
-        policy: options.policy,
         timeout: options.timeout,
-      }).then(response => {
+      };
+      if (!followRoute) request.policy = options.policy;
+      $task.fetch(request).then(response => {
         resolve({ status: response.statusCode || response.status, text: response.body || '' });
       }, error => reject(new Error(errorText(error))));
     } else {

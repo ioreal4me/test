@@ -1,5 +1,5 @@
-#!name = WeTalkv1
-#!desc = WeTalk 每日签到和 5 次视频奖励，打开「我的」页自动获取 CK。
+#!name = WeTalkv2
+#!desc = WeTalk 每日签到和 5 次视频奖励，打开「我的」页自动获取 CK，导入后在插件页选择策略组。
 #!icon = https://raw.githubusercontent.com/ioreal4me/icon/main/WeTalk.png
 #!system = iOS,iPadOS
 #!loon_version = 3.5.1(983)
@@ -7,12 +7,14 @@
 
 [Argument]
 APP = select,"WeTalk",tag=应用,desc=签到应用，不要改
-POLICY = input,"Global",tag=策略组,desc=签到请求走的策略组或节点名称，填你配置里存在的组名；返回 100008 或连接、SSL 错误时会自动改走直连
+
+[Rule]
+DOMAIN,api.wetalkapp.com,PROXY
 
 [Script]
-request if ${url} ~= /^https:\/\/api\.wetalkapp\.com\/app\/(queryBalanceAndBonus|getProfile|getInviteCode|queryInviteInfo)/ then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/pingme-wetalk.js", {${APP}, ${POLICY}}) with timeout=10, tag="WeTalk获取CK"
-response if ${url} ~= /^https:\/\/api\.wetalkapp\.com\/app\/getInviteCode/ then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/pingme-wetalk.js", {${APP}, ${POLICY}}) with requires_body=true, timeout=10, tag="WeTalk保存邀请码"
-cron "55 8 * * *" then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/pingme-wetalk.js", {${APP}, ${POLICY}}) with timeout=900, tag="WeTalk签到与5次视频"
+request if ${url} ~= /^https:\/\/api\.wetalkapp\.com\/app\/(queryBalanceAndBonus|getProfile|getInviteCode|queryInviteInfo)/ then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/pingme-wetalk.js", {${APP}}) with timeout=10, tag="WeTalk获取CK"
+response if ${url} ~= /^https:\/\/api\.wetalkapp\.com\/app\/getInviteCode/ then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/pingme-wetalk.js", {${APP}}) with requires_body=true, timeout=10, tag="WeTalk保存邀请码"
+cron "55 8 * * *" then script("https://raw.githubusercontent.com/ioreal4me/test/main/loon-convert/scripts/pingme-wetalk.js", {${APP}}) with timeout=900, tag="WeTalk签到与5次视频"
 
 [Mitm]
 hostname = api.wetalkapp.com
