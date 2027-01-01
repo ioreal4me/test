@@ -1,0 +1,44 @@
+name: 桂林银行v2
+description: 跳过代理检测域名，测试桂林银行是否还弹 VPN 提示。
+
+bypass_tunnel_proxy:
+  - www.baidu.com
+  - yunbusiness.ccb.com
+  - wxh.wo.cn
+  - gate.lagou.com
+  - www.abchina.com.cn
+  - www.shanbay.com
+  - login-service.mobile-bank.psbc.com
+  - mobile-bank.psbc.com
+  - id6.me
+  - www.163.com
+  - easy-login.10099.com.cn
+  - "*-update.xoyocdn.com"
+  - open.e.189.cn
+  - guilinbank.com.cn
+  - "*.guilinbank.com.cn"
+  - cup.com.cn
+  - "*.cup.com.cn"
+  - 95516.com
+  - "*.95516.com"
+
+real_ip_domains:
+  - www.baidu.com
+  - yunbusiness.ccb.com
+  - wxh.wo.cn
+  - gate.lagou.com
+  - www.abchina.com.cn
+  - www.shanbay.com
+  - login-service.mobile-bank.psbc.com
+  - mobile-bank.psbc.com
+  - id6.me
+  - www.163.com
+  - easy-login.10099.com.cn
+  - "*-update.xoyocdn.com"
+  - open.e.189.cn
+  - guilinbank.com.cn
+  - "*.guilinbank.com.cn"
+  - cup.com.cn
+  - "*.cup.com.cn"
+  - 95516.com
+  - "*.95516.com"
