@@ -235,9 +235,9 @@
       var topNav = ensureChild(ensureChild(obj, 'result'), 'topNav');
       if (Array.isArray(topNav.navs) && topNav.navs.length > 0) {
         topNav.navs = topNav.navs.filter(function (item) { return field(item, 'en') !== 'videofeed'; });
-        storeSet('hupu_top_nav', JSON.stringify(obj));
+        storeSet('hupu_top_nav_v2', JSON.stringify(obj));
       } else {
-        var savedNav = storeGet('hupu_top_nav');
+        var savedNav = storeGet('hupu_top_nav_v2');
         if (savedNav) obj = JSON.parse(savedNav);
       }
     } else if (/^https:\/\/bbs\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/threads\/refactor\/\d+/i.test(url)) {
